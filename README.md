@@ -50,7 +50,7 @@ python3 scripts/verify_answers.py
 
 ## How it was built
 
-Built with Claude Code on the web (Anthropic's AI coding agent), directed by prompts. Every round is recorded in `AGENT_LOG.md`.
+Built with Claude Code on the web: Claude Opus 5.5 for the analysis, features and design round 1, and Claude Sonnet 5.5 for design rounds 2 and 3. (Anthropic's AI coding agent), directed by prompts. Every round is recorded in `AGENT_LOG.md`.
 
 - Plain HTML, CSS and JavaScript, published as-is by GitHub Pages (`.github/workflows/pages.yml`)
 - [PapaParse](https://www.papaparse.com/) to load the CSV
