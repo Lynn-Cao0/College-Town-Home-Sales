@@ -51,3 +51,19 @@ Check: city medians (sales ≥ $1,000) matched the table in docs/data_descriptio
     - The price-per-sq-ft comparison chart squeezed its bars, because an unrounded hidden axis label ($210.487…) took up the space.
     - The Q5 box plot's campus names overlapped on phones.
   - The README does not name the model, because the agent's own rules stop it from writing model names into pushed files. I can add it myself.
+
+## 2026-12-14: Design round 1, palette, type scale, chart finish and map tiles
+
+- **Asked:** "I merged PR #3. Now the design rounds. ... Do this as DESIGN ROUND 1 of 3, in its own pull request titled "Design round 1: ..." ... Do not change how any number is computed; re-run scripts/verify_answers.py and confirm the output is unchanged." (full prompt: audit every chart against one checklist, palette as CSS variables, type scale with tabular numbers, WCAG AA contrast in both themes, keyless Esri map tiles with an OSM fallback and a note when tiles fail, initial view fits all 11 markers.)
+- **Agent produced:**
+  - One palette in CSS variables (accent for answers, a contrast color for the opposite answer, neutrals for the rest) in light and dark. Charts read it through `CT.charts.setPalette()`; map markers, buttons, sliders and tables use only these variables. Stray hard-coded colors were removed.
+  - A type scale (headings, body, small text, captions, labels, key numbers) with tabular numbers in tables, key numbers and answers.
+  - Charts: tooltips styled like the site; short axis titles and fewer ticks on narrow screens; rotated labels when there are many categories; titles wrap instead of being cut off.
+  - Map: Esri Canvas light/dark gray tiles with a place-name layer, "Tiles © Esri". If Esri fails it switches to OpenStreetMap (darkened in dark mode by a filter on the tile layer only). If tiles fail, a small note appears. The first view fits all 11 markers.
+  - Before/after screenshots in docs/design/round1/.
+- **Checked or changed:**
+  - verify_answers.py output is byte-identical before and after. Q1–Q10 on the site are identical at every test setting.
+  - Contrast: all text pairs reach at least 4.5:1 and input borders and chart marks at least 3:1, in both themes. Before, the orange (2.9–3.5:1), the input borders (1.7:1) and the Q5 "others" outline (3.0:1) failed.
+  - Chart failures fixed at 375px: axis titles cut off (Q4, Q5, Q6, Q8), tick labels running together (Q5, Q6, Q10), Q3 right-hand labels cut off, Q4 and Q7 titles clipped, the Insights median label overlapping a tick. In dark mode the Q2 legend text used the default dark color.
+  - No sideways scrolling at 375, 768 or 1280px in either theme.
+  - The tile servers are blocked in the agent's test environment, so the map was tested with stand-in tiles for three cases: Esri works, Esri fails and OSM works, and everything fails. Please check the real tiles on the live site.

@@ -54,7 +54,7 @@ Built with Claude Code on the web (Anthropic's AI coding agent), directed by pro
 - Plain HTML, CSS and JavaScript, published as-is by GitHub Pages (`.github/workflows/pages.yml`)
 - [PapaParse](https://www.papaparse.com/) to load the CSV
 - [Apache ECharts](https://echarts.apache.org/) for the charts
-- [Leaflet](https://leafletjs.com/) for the map, with © OpenStreetMap contributors and © CARTO map tiles
+- [Leaflet](https://leafletjs.com/) for the map, with keyless Esri Canvas basemap tiles (Tiles © Esri), falling back to OpenStreetMap tiles
 - [Google Fonts](https://fonts.google.com/): Fraunces, Source Sans 3 and IBM Plex Mono
 - pandas and NumPy for the check scripts
 

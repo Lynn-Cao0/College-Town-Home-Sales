@@ -1,24 +1,22 @@
 // Shared chart styling and helpers for Apache ECharts.
 window.CT = window.CT || {};
 (function (CT) {
-  // Chart colors for each theme. The same `colors` object is updated in place when the theme changes,
-  // so every module that holds a reference to it sees the new values, then CT.rerender() redraws.
-  const PALETTES = {
-    light: {
-      accent: "#1d5fbf", accent2: "#e2611f", quiet: "#c4c9d0", quietUp: "#9dc0ea", quietDown: "#f3b48f",
-      ink: "#191919", ink2: "#5c5c5c", grid: "#ece9e2", axis: "#bdb8ad", surface: "#ffffff", tipBorder: "#d6d1c6",
-      connector: "#d9dde2", neutral: "#8f96a0", neutralFill: "#eef0f2", accentFill: "#dbe7f7", accent2Fill: "#fbe3d5",
-      zero: "#8a857a", hist: "#8fb3e3", bar: "#5b8fd6", cmpA: "#1d5fbf", cmpB: "#e2611f",
-    },
-    dark: {
-      accent: "#6ea8f7", accent2: "#f28a52", quiet: "#4b525c", quietUp: "#3d679e", quietDown: "#8f4d2b",
-      ink: "#ececec", ink2: "#a7adb5", grid: "#2b3037", axis: "#4a5059", surface: "#1b1e23", tipBorder: "#3a4049",
-      connector: "#3a4049", neutral: "#8b939e", neutralFill: "#2a2f36", accentFill: "#1f3350", accent2Fill: "#43291b",
-      zero: "#8b939e", hist: "#4f7fbf", bar: "#5b8fd6", cmpA: "#6ea8f7", cmpB: "#f28a52",
-    },
+  // Chart colors come from the CSS palette (css/style.css), so charts use exactly the page's colors.
+  // The same `colors` object is refilled in place when the theme changes; CT.rerender() then redraws.
+  const FROM_CSS = {
+    accent: "--accent", accent2: "--accent-2", accentFill: "--accent-soft", accent2Fill: "--accent-2-soft",
+    quiet: "--neutral", neutral: "--neutral-strong", neutralFill: "--neutral-soft",
+    connector: "--neutral", hist: "--neutral", bar: "--neutral-strong", zero: "--ink-2",
+    cmpA: "--accent", cmpB: "--accent-2",
+    ink: "--ink", ink2: "--ink-2", grid: "--grid", axis: "--axis", surface: "--surface", tipBorder: "--line", page: "--page",
   };
-  const colors = Object.assign({}, PALETTES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"]);
-  const setPalette = (name) => Object.assign(colors, PALETTES[name]);
+  const colors = {};
+  function setPalette() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k in FROM_CSS) colors[k] = cs.getPropertyValue(FROM_CSS[k]).trim();
+    return colors;
+  }
+  setPalette();
   const fonts = {
     head: "Fraunces, Georgia, serif",
     body: "'Source Sans 3', 'Segoe UI', sans-serif",
@@ -38,9 +36,30 @@ window.CT = window.CT || {};
       const need = (y.data || []).length * 44 + 170;
       if (el.clientHeight < need) el.style.height = need + "px";
     }
-    if (option.title) option.title.textStyle = Object.assign({}, option.title.textStyle, { fontSize: 15, width: el.clientWidth - 20, overflow: "break" });
-    if (option.title && option.title.subtext) option.title.subtextStyle = Object.assign({}, option.title.subtextStyle, { width: el.clientWidth - 20, overflow: "break" });
+    if (option.title) option.title.textStyle = Object.assign({}, option.title.textStyle, { fontSize: 15, width: el.clientWidth - 40, overflow: "break" });
+    if (option.title && option.title.subtext) option.title.subtextStyle = Object.assign({}, option.title.subtextStyle, { width: el.clientWidth - 40, overflow: "break" });
     const x = option.xAxis;
+    for (const ax of [x, y]) if (ax && ax.nameShort) ax.name = ax.nameShort;
+    // value axis: at most ~3 ticks, so tick labels never run together
+    if (x && x.type === "value" && x.interval == null) {
+      const nums = [];
+      for (const s of option.series || []) for (const d of s.data || []) {
+        const v = d != null && typeof d === "object" && !Array.isArray(d) ? d.value : d;
+        (Array.isArray(v) ? v : [v]).forEach((n) => { if (typeof n === "number" && isFinite(n)) nums.push(n); });
+      }
+      if (typeof x.max === "number") nums.push(x.max);
+      if (typeof x.min === "number") nums.push(x.min);
+      if (nums.length) {
+        const range = Math.max(...nums, 0) - Math.min(...nums, 0);
+        const raw = range / 2.5, p10 = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+        x.interval = [1, 2, 2.5, 5, 10].map((m) => m * p10).find((st) => st >= raw) || 10 * p10;
+        // snap fixed axis ends to whole ticks so the last label is not an odd value like 180
+        if (typeof x.max === "number") x.max = Math.ceil(x.max / x.interval - 1e-9) * x.interval;
+        if (typeof x.min === "number") x.min = Math.floor(x.min / x.interval + 1e-9) * x.interval;
+      }
+    }
+    // many category labels on a narrow x axis (e.g. 12 months): tilt them so they never touch
+    if (x && x.type === "category" && (x.data || []).length > 6) x.axisLabel = Object.assign({}, x.axisLabel, { rotate: 45, fontSize: 11 });
     if (x && x.type === "value") { x.splitNumber = 3; x.axisLabel = Object.assign({}, x.axisLabel, { hideOverlap: true }); }
     if (option.grid) option.grid.top = (option.grid.top || 60) + 30;
   }
@@ -64,8 +83,9 @@ window.CT = window.CT || {};
     subtextStyle: { fontFamily: fonts.cap, fontSize: 11, color: colors.ink2 },
   });
 
-  const axisName = (name) => ({
-    name, nameLocation: "middle",
+  // `short` is used on narrow screens, where a long axis title would be cut off.
+  const axisName = (name, short) => ({
+    name, nameShort: short, nameLocation: "middle",
     nameTextStyle: { fontFamily: fonts.cap, fontSize: 12, color: colors.ink2 },
   });
 
@@ -82,10 +102,12 @@ window.CT = window.CT || {};
     },
   };
 
+  // Tooltips match the site: body font, palette colors, 6px radius, the page's shadow.
   const tooltip = (formatter, extra) => Object.assign({
     trigger: "item", confine: true, formatter,
-    backgroundColor: colors.surface, borderColor: colors.tipBorder,
-    textStyle: { fontFamily: fonts.body, fontSize: 13, color: colors.ink },
+    backgroundColor: colors.surface, borderColor: colors.tipBorder, borderWidth: 1, padding: [8, 12],
+    textStyle: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink },
+    extraCssText: "border-radius:6px;box-shadow:var(--shadow);font-variant-numeric:tabular-nums;",
   }, extra || {});
 
   const rounded = (horizontal) => (horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]);
