@@ -119,3 +119,67 @@ for u, r in q6.iterrows():
 print(f"  Rows used: {len(t):,}")
 print("  Highest:", ", ".join(ties(q6["burden"], "max")))
 print("  Lowest:", ", ".join(ties(q6["burden"], "min")))
+
+# Q7-Q10 at the test settings ---------------------------------------------
+PMIN, PMAX = 10_000, 5_000_000
+cities = sorted(df["city_state"].unique())
+MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December"]
+dfd = df.copy()
+dfd["dom"] = (pd.to_datetime(dfd["contract_date"]) - pd.to_datetime(dfd["list_date"])).dt.days
+
+
+def per_city(sub, col, label):
+    """Median of col and count per city, every city listed (0 = 'no sales')."""
+    g = sub.groupby("city_state")[col].agg(["median", "count"]).reindex(cities)
+    g["count"] = g["count"].fillna(0).astype(int)
+    g = g.sort_values(["median", "count"], na_position="last")
+    for c, r in g.iterrows():
+        v = "no sales" if r["count"] == 0 else label(r["median"])
+        print(f"  {c:22s} {v:>12s}  (n={int(r['count']):,})")
+    has = g[g["count"] > 0]
+    return ties(has["median"], "min") if len(has) else []
+
+
+for beds in (3, 5):
+    print(f"\nQ7. Median sale price by city, exactly {beds} bedrooms (valid prices)")
+    low = per_city(valid[valid["beds"] == beds], "sale_price", money)
+    print(f"  Rows: {int((valid['beds'] == beds).sum()):,}   Lowest:", ", ".join(low))
+
+for lo_in, hi_in in ((200_000, 400_000), (400_000, 400_000)):
+    lo, hi = max(lo_in, PMIN), min(hi_in, PMAX)
+    print(f"\nQ8. Median days on market by city, price {money(lo)} to {money(hi)} inclusive (valid prices, both dates)")
+    sub = dfd[(dfd["sale_price"] >= lo) & (dfd["sale_price"] <= hi) & dfd["dom"].notna()]
+    fast = per_city(sub, "dom", lambda v: f"{v:g} days")
+    print(f"  Rows: {len(sub):,}   Shortest:", ", ".join(fast))
+
+for city, year in (("Champaign, IL", 2025), ("Davis, CA", 2024)):
+    print(f"\nQ9. Sales per month, {city}, {year} (all rows with a sale_date, no price rule)")
+    sub = df[(df["city_state"] == city) & (df["year"] == year)]
+    counts = sub["sale_dt"].dt.month.value_counts().reindex(range(1, 13), fill_value=0)
+    for m, n in counts.items():
+        print(f"  {MONTHS[m - 1]:10s} {n:>4d}")
+    best = counts.max()
+    print(f"  Total: {counts.sum():,}   Busiest: " + ", ".join(MONTHS[m - 1] for m in counts[counts == best].index) + f" ({best})")
+
+for campus, budget, min_beds in (("University of Illinois Urbana-Champaign", 300_000, 3),
+                                 ("University of Michigan", 6_000_000, 4)):
+    cap = min(budget, PMAX)
+    sub = valid[(valid["university"] == campus) & (valid["sale_price"] <= cap)
+                & valid["beds"].notna() & (valid["beds"] >= min_beds)]
+    print(f"\nQ10. {campus}, budget {money(budget)} (applied: {money(cap)}), at least {min_beds} bedrooms")
+    print(f"  Sales: {len(sub):,}   Median miles to campus: {sub['miles_to_campus'].median():.2f}"
+          f"   (range {sub['miles_to_campus'].min():.1f} to {sub['miles_to_campus'].max():.1f})")
+
+# Key numbers for the example shareable link ---------------------------------
+print("\nKey numbers for the example link: UIUC campus area, 2025, 3 bedrooms, max price $400,000,")
+print("living area 1,000-2,500 sq ft, garage = Yes, basement = Yes")
+f = valid[(valid["university"] == "University of Illinois Urbana-Champaign") & (valid["year"] == 2025)
+          & (valid["beds"] == 3) & (valid["sale_price"] <= 400_000)
+          & valid["living_area_sqft"].between(1000, 2500) & (valid["has_garage"] == 1)
+          & (valid["has_basement"] == 1)].copy()
+f["dom"] = (pd.to_datetime(f["contract_date"]) - pd.to_datetime(f["list_date"])).dt.days
+ppsf = f.loc[f["living_area_sqft"] > 0, "sale_price"] / f.loc[f["living_area_sqft"] > 0, "living_area_sqft"]
+print(f"  Sales: {len(f):,}   Median price: {money(f['sale_price'].median())}   "
+      f"Median days on market: {f['dom'].median():g} (n={f['dom'].notna().sum():,})   "
+      f"Median $/sq ft: {money(ppsf.median())} (n={len(ppsf):,})")

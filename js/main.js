@@ -34,6 +34,10 @@ window.CT = window.CT || {};
     const taxBlank = d.valid.filter((r) => r.tax_annual_amount == null).length;
     const taxZero = d.valid.filter((r) => r.tax_annual_amount != null && r.tax_annual_amount <= 0).length;
     const taxHigh = d.valid.filter((r) => r.tax_annual_amount > 0 && r.tax_annual_amount >= 0.10 * r.sale_price).length;
+    const la = d.valid.map((r) => r.living_area_sqft).filter((x) => x != null);
+    const laMin = Math.min(...la), laMax = Math.max(...la), laZero = la.filter((x) => x === 0).length;
+    const laBlank = d.valid.length - la.length;
+    const bsmtBlank = d.valid.filter((r) => r.has_basement == null).length, fpBlank = d.valid.filter((r) => r.has_fireplace == null).length;
     const maxP = Math.max(...d.rows.map((r) => r.sale_price)), minP = Math.min(...d.rows.map((r) => r.sale_price));
     $("methods-body").innerHTML = `
       <p>All numbers are computed in your browser from <code>data/college_town_home_sales.csv</code>
@@ -45,7 +49,7 @@ window.CT = window.CT || {};
           ${F.int(v)} of ${F.int(n)} sales qualify; ${F.int(under)} are below ${F.money(CT.rules.PRICE_MIN)} (as low as ${F.money(minP)})
           and ${F.int(over)} are above ${F.money(CT.rules.PRICE_MAX)} (up to ${F.money(maxP)}).
           Unless a question says otherwise, only valid prices are used.</li>
-        <li><b>Q2 and Q3 use all rows</b> on purpose, to show how much the impossible prices move a mean (Q9, in a later version, will too).</li>
+        <li><b>Q2, Q3 and Q9 use all rows</b> on purpose: Q2 and Q3 to show how much the impossible prices move a mean, and Q9 because it counts sales rather than averaging prices.</li>
         <li><b>Places.</b> A city is the city and state together (for example "Champaign, IL"): ${d.cities.length} cities.
           A campus area is the <code>university</code> column, the nearest campus by coordinates: ${d.campuses.length} areas.</li>
         <li><b>Median, not mean</b>, unless a question asks for the mean. A median is the middle sale (the average of the two middle sales when the count is even).</li>
@@ -68,6 +72,31 @@ window.CT = window.CT || {};
       over sales with a valid price, a tax amount above $0, and a tax amount below 10% of the sale price.
       ${F.int(tax)} sales qualify. Of the valid-price sales, ${F.int(taxBlank)} have no tax amount, ${F.int(taxZero)} have $0,
       and ${F.int(taxHigh)} have a tax of 10% of the price or more (an impossible bill, such as one recorded at $1,000,000,000).</p>
+      <h3>Explore filters</h3>
+      <p>The filter bar changes only the key numbers, the chart and the table in "Explore the sales". Q1 to Q10 never use it.</p>
+      <ul>
+        <li>The valid-price scope ($10,000 to $5,000,000) always applies. The price boxes narrow it further (both ends inclusive),
+          so a maximum typed above $5,000,000 still leaves out the sales above $5,000,000.</li>
+        <li><b>Year</b> is the year of <code>sale_date</code>; a sale with no sale date is left out once a year is chosen.
+          <b>5+</b> bedrooms means 5 or more.</li>
+        <li><b>Living area.</b> ${F.int(laBlank)} valid-price sales have no living area recorded. While the living-area range is at its full extent
+          (${F.int(laMin)} to ${F.int(laMax)} sq ft), they are included. Once either end is narrowed, they are left out, because they cannot be shown to be inside the range.</li>
+        <li><b>Garage, basement and fireplace</b> each offer Any, Yes, No and Unknown. A blank value is Unknown, never No.
+          Among valid-price sales, ${F.int(bsmtBlank)} have no basement value and ${F.int(fpBlank)} have no fireplace value; every sale has a garage value.</li>
+        <li><b>Key numbers.</b> Median days on market uses only filtered sales with both dates. Median price per square foot is
+          sale price ÷ <code>living_area_sqft</code>, only for sales with a living area above 0 (${F.int(laZero)} valid-price sales record 0).</li>
+        <li>The filter settings, the table sort and the inputs of Q7 to Q10 are stored in the page address, so a copied link opens the same view.</li>
+      </ul>
+      <h3>Q7 to Q10</h3>
+      <p>Each of these questions has its own inputs, and its answer depends only on them. All ranges are inclusive and every tie is reported.</p>
+      <ul>
+        <li><b>Q7</b>: valid prices with exactly the chosen number of bedrooms. A city with no such sale is listed as "no sales".</li>
+        <li><b>Q8</b>: valid prices inside the typed price range; the $10,000 to $5,000,000 scope is applied on top of what is typed.
+          Days on market as above (both dates required). A blank box means no limit on that side.</li>
+        <li><b>Q9</b>: all rows with a sale date, with no price rule, like Q2 and Q3. Months with no sales show 0.</li>
+        <li><b>Q10</b>: valid prices in the chosen campus area, at or under the budget (capped at $5,000,000), with at least the chosen number
+          of bedrooms. Rows with a blank bedroom count would be left out (the dataset has none). <code>miles_to_campus</code> is straight-line distance.</li>
+      </ul>
       <h3>Source</h3>
       <blockquote class="cite">College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation
       Center for Business Emerging Technologies. Data collected March 2026.</blockquote>
@@ -104,13 +133,68 @@ window.CT = window.CT || {};
     q.chart(result, sec.querySelector(".chart-box"));
   }
 
+  // Sections with their own inputs (Q7+). Inputs live in the URL; every change recomputes answer, chart and table.
+  function buildInteractive(q, d) {
+    const inputs = {};
+    for (const c of q.controls) {
+      const opts = c.options ? c.options(d) : null;
+      inputs[c.key] = CT.state.define(c.key, c.def(d), opts ? CT.state.oneOf(opts.map((o) => o[0])) : CT.state.number);
+      c._opts = opts;
+    }
+    const ctl = q.controls.map((c) => c.type === "select"
+      ? `<label class="ctl"><span>${c.label}</span><select data-key="${c.key}">${c._opts.map(([v, t]) =>
+          `<option value="${F.esc(v)}"${v === inputs[c.key] ? " selected" : ""}>${F.esc(t)}</option>`).join("")}</select></label>`
+      : `<label class="ctl"><span>${c.label}</span><input type="number" data-key="${c.key}" ${c.attrs || ""} value="${F.esc(inputs[c.key])}"></label>`).join("");
+    const sec = document.createElement("section");
+    sec.id = q.id;
+    sec.innerHTML = `<h2><span class="qnum">${q.label}</span>${F.esc(q.title)}</h2>
+      <p class="question">${F.esc(q.question)}</p>
+      <form class="q-controls" onsubmit="return false">${ctl}<small class="note">These inputs only affect ${q.label}.</small></form>
+      <div class="answer" aria-live="polite"></div>
+      <figure class="chart"><div class="chart-box" role="img" aria-label="${F.esc(q.title)}"></div><figcaption></figcaption></figure>
+      <div class="table-slot"></div>`;
+    $("questions").appendChild(sec);
+    const li = document.createElement("li");
+    li.innerHTML = `<a href="#${q.id}">${q.label}</a>`;
+    $("toc").appendChild(li);
+
+    const fig = sec.querySelector("figure"), box = sec.querySelector(".chart-box");
+    const run = () => {
+      const now = {};
+      for (const c of q.controls) now[c.key] = CT.state.get(c.key);
+      const result = q.compute(d, now);
+      result.inputs = now;
+      CT.results[q.id] = result;
+      sec.querySelector(".answer").innerHTML = q.answer(result);
+      if (result.empty) {
+        fig.classList.add("hidden");
+        sec.querySelector(".table-slot").innerHTML = "";
+        return;
+      }
+      fig.classList.remove("hidden");
+      sec.querySelector("figcaption").innerHTML = q.caption(result);
+      const keepOpen = sec.querySelector("details[open]");
+      sec.querySelector(".table-slot").innerHTML = table(q.table(result));
+      if (keepOpen) sec.querySelector("details").open = true;
+      q.chart(result, box);
+    };
+    sec.querySelectorAll("[data-key]").forEach((el) => {
+      el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { CT.state.set(el.dataset.key, el.value.trim()); run(); });
+    });
+    run();
+  }
+
   CT.results = {};
   CT.ready = CT.loadData().then((d) => {
     overview(d);
     methods(d);
     $("overview").classList.remove("hidden");
     $("methods").classList.remove("hidden");
-    CT.questions.forEach((q) => buildQuestion(q, d));
+    $("explore").classList.remove("hidden");   // show first: charts need the section's real width
+    CT.filters.build();
+    CT.questions.forEach((q) => buildQuestion(q, d));            // Q1–Q6: fixed, never filtered
+    CT.interactiveQuestions.forEach((q) => buildInteractive(q, d)); // Q7+: own inputs only
+    if (location.hash && document.querySelector(location.hash)) document.querySelector(location.hash).scrollIntoView();
     $("loading").remove();
     return d;
   }).catch((err) => {
