@@ -1,4 +1,4 @@
-// Leaflet map of the 11 campus landmarks. Clicking a marker sets the global campus-area filter
+// Leaflet map of the campus landmarks (one per campus area). Clicking a marker sets the global campus-area filter
 // (the same setting as the Campus area dropdown, so it is in the shareable URL); clicking it again clears it.
 // Landmark coordinates come from data/campus_landmarks.json, made by scripts/campus_landmarks.py.
 window.CT = window.CT || {};
@@ -40,11 +40,13 @@ window.CT = window.CT || {};
   function restyle() {
     for (const [campus, m] of markers) {
       m.marker.setStyle(style(campus));
+      const path = m.marker._path;   // the SVG circle Leaflet drew for this marker
+      if (path) path.setAttribute("aria-pressed", String(ST.get("campus") === campus));
       if (ST.get("campus") === campus) m.marker.bringToFront();
     }
     const sel = ST.get("campus");
     const el = document.getElementById("map-status");
-    if (el) el.innerHTML = sel === "all" ? "No campus selected: showing all campus areas. Click a marker to filter."
+    if (el) el.innerHTML = sel === "all" ? "No campus selected: showing all campus areas. Click a marker, or focus it and press Enter, to filter."
       : `Filtering to <strong>${F.esc(sel)}</strong>. Click the marker again, or Reset filters, to clear.`;
   }
 
@@ -117,7 +119,20 @@ window.CT = window.CT || {};
         .addTo(map);
     }
     bounds = L.latLngBounds(landmarks.map((l) => [l.lat, l.lon]));
-    fit();                                          // initial view shows all 11 campus markers
+    fit();                                          // initial view shows every campus marker
+    // Keyboard access: each marker is a tab stop that works like a button and shows its tooltip while focused.
+    // (Leaflet draws the SVG circles only once the map has a view, so this runs after fit().)
+    for (const [campus, m] of markers) {
+      const path = m.marker._path;
+      if (!path) continue;
+      path.setAttribute("tabindex", "0");
+      path.setAttribute("role", "button");
+      path.setAttribute("aria-label", `${campus}: ${F.int(m.info.n)} sales, median sale price ${F.money(m.info.median)}. Press Enter to filter to this campus area.`);
+      path.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); m.marker.fire("click"); } });
+      path.addEventListener("focus", () => m.marker.openTooltip());
+      path.addEventListener("blur", () => m.marker.closeTooltip());
+    }
+    restyle();
     setTiles();
     CT.filters.onChange(restyle);
     CT.onRerender(setTiles);

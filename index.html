@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Home Prices in 18 College Towns: A Data Report</title>
+<title>College-town home sales: a data report</title>
+<meta name="description" content="What homes sell for around university campuses: median sale prices, price changes, days on market and property taxes, computed in your browser from every row of the College-town home sales dataset.">
+<meta name="theme-color" content="#16202e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -20,6 +23,7 @@
 </script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to the report</a>
 
 <header class="masthead">
   <div class="wrap">
@@ -31,9 +35,9 @@
         <span class="theme-label">Dark mode</span>
       </button>
     </div>
-    <h1>What homes sell for around 11 university campuses</h1>
-    <p class="lede">Prices, price changes, time on market and property taxes across 18 cities and towns,
-      computed in your browser from every row of the dataset.</p>
+    <h1>What homes sell for around university campuses</h1>
+    <p class="lede">Sale prices, price changes, days on market and property taxes across the cities and towns of the dataset,
+      computed in your browser from every row.</p>
   </div>
 </header>
 
@@ -46,8 +50,15 @@
   </ul>
 </nav>
 
-<main class="wrap">
-  <div id="loading" role="status"><span class="spinner"></span>Loading the dataset (35,000+ home sales, about 9 MB)&hellip; this can take a few seconds.</div>
+<main class="wrap" id="main" tabindex="-1">
+  <div id="loading" role="status" aria-live="polite">
+    <div class="loading-head"><span class="spinner" aria-hidden="true"></span>
+      <div><strong>Loading the data&hellip;</strong>
+        <span>Reading every home sale into your browser. This can take a few seconds.</span></div></div>
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="skeleton-chart" aria-hidden="true"></div>
+  </div>
+  <noscript><p class="empty-state">This report needs JavaScript. Please turn it on in your browser and reload the page.</p></noscript>
 
   <section id="overview" class="hidden">
     <h2>Overview</h2>
@@ -61,22 +72,21 @@
       The questions further down (Q1–Q10) do not use these filters.</p>
     <h3>Map filter</h3>
     <div class="map-wrap">
-      <div id="campus-map" class="campus-map" aria-label="Map of the 11 campus areas. Click a marker to filter by that campus area."></div>
+      <div id="campus-map" class="campus-map" aria-label="Map of the campus areas. Click a marker, or press Enter on a focused marker, to filter by that campus area."></div>
       <p id="map-status" class="caption" role="status"></p>
-      <p class="caption">Marker size = number of valid-price sales. Hover a marker for its sales and median price (all valid-price sales, not filtered).
+      <p class="caption">Marker size = number of valid-price sales. Hover a marker for its sales and median sale price (all valid-price sales, not filtered).
         Landmark positions are computed from the data (see Data and methods).</p>
     </div>
     <div id="filter-bar" class="filter-bar"></div>
     <h3>Key numbers</h3>
     <div class="stats" id="key-numbers" aria-live="polite"></div>
-    <div id="explore-empty" class="empty hidden" role="status">No sales match these filters. Try widening the price or living-area range,
-      choosing "All" for a filter, or press <b>Reset filters</b>.</div>
+    <div id="explore-empty-results" class="empty-note hidden">The chart and the table appear when some sales match.</div>
     <div id="explore-results">
       <figure class="chart"><div class="chart-box" id="explore-chart" role="img" aria-label="Median sale price by city for the filtered sales"></div>
         <figcaption>Median of the filtered sales in each city. Cities with no matching sales are not shown.</figcaption></figure>
       <h3>Results by city</h3>
       <p class="caption">Click a column heading to sort by it; click again to reverse. Medians of days on market use only sales with both dates;
-        price per square foot uses only sales with a living area above 0.</p>
+        price per sq ft uses only sales with a living area above 0.</p>
       <p class="caption scroll-hint">Swipe the table sideways to see every column.</p>
       <div id="explore-table" class="table-wrap"></div>
     </div>
