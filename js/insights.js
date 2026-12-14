@@ -50,7 +50,7 @@ window.CT = window.CT || {};
       <p>This site therefore uses only sales from ${F.money(R.PRICE_MIN)} to ${F.money(R.PRICE_MAX)} for every number except Q2, Q3 and Q9.
       The rule removes just ${F.int(r.removed)} rows (${F.pct(r.removed / r.n)} of the data), yet it changes averages a lot.
       ${CITY} shows why. With all rows its mean sale price is ${F.money(a.mean)}; with valid prices only it is ${F.money(v.mean)}.
-      Its median hardly moves (${F.money(a.median)} to ${F.money(v.median)}). Most of the difference is one sale:
+      ${a.median === v.median ? `Its median does not move at all (${F.money(a.median)} either way).` : `Its median hardly moves (${F.money(a.median)} to ${F.money(v.median)}).`} Most of the difference is one sale:
       ${F.esc(r.top.address)}, recorded at ${F.money(r.top.price)} on ${r.top.date}, ${Math.round(r.top.price / a.median)} times the city's median.
       That single row lifts ${CITY} from rank ${w.rank} to rank ${a.rank} of ${r.nCities} cities by mean price, and stretches its
       mean-above-median gap from ${F.pct(w.gap)} to ${F.pct(a.gap)}${r.largestGap.includes(CITY) ? ", the largest of any city" : ""}.</p>

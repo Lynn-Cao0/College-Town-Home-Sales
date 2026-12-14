@@ -86,3 +86,20 @@ Check: city medians (sales ≥ $1,000) matched the table in docs/data_descriptio
   - Tested the loading card with a slow file and the error card with a missing file.
   - Proofread: "median price" became "median sale price" and "price per square foot" became "price per sq ft", so each term has one wording. No placeholder text was found in the page, title, description or footer.
   - No sideways scrolling at 375, 768 or 1280px in either theme. All text still meets the contrast limits.
+
+## 2026-12-14: Design round 3, layout, spacing, navigation and final review
+
+- **Asked:** "I merged PR #5. DESIGN ROUND 3 of 3, the final round ... Do not change how any number is computed; re-run scripts/verify_answers.py and confirm the output is unchanged." (full prompt: one spacing scale, aligned left edges, clear section separation, a sticky navigation with the current section highlighted and a phone menu, a short intro, a footer with the citation, the GitHub link and "Built with Claude Code on the web", one layout for every Q section, and a pass/fail final review against the assignment checklist.)
+- **Agent produced:**
+  - A spacing scale in CSS variables (`--sp-1` to `--sp-8`: 4, 8, 12, 16, 24, 32, 48, 64 px). Every margin, padding and gap in the stylesheet now uses it, and one rule gives every block inside a section the same distance from the block above it.
+  - A sticky navigation bar (`js/nav.js`): Overview, Explore, Map, Compare, Q1 to Q10, Insights, Data and methods. The section being read is highlighted. On screens up to 960px wide it collapses into a Menu button with the current section's name. Linked headings land below the bar, and scrolling is smooth (or instant for people who ask for reduced motion). The dark-mode toggle moved into this bar, as an icon.
+  - A short intro under the page title, with the dataset facts (sales, cities, campus areas, date range) computed from the data.
+  - A footer with the dataset citation, a link to the GitHub repository and "Built with Claude Code on the web".
+  - Every section has the same header (small label, heading, intro line). Every Q section has the same order: label, question, inputs (Q7 to Q10 only), answer box, chart, table link. "Data and methods" moved to the end of the page so the page order matches the navigation order.
+  - A final review against the assignment checklist, with pass/fail for every item in the pull request.
+- **Checked or changed:**
+  - verify_answers.py output is byte-identical. Q7–Q10 on the page are identical at all eight test settings (the Q1–Q6 and Q7–Q10 numbers did not change).
+  - Clicked every navigation link at 1280, 768 and 375px: the right link is highlighted and the heading sits below the bar. Caught and fixed: the highlight did nothing at first because the Q links are added after the data loads; the dark-mode button overlapped "Data and methods", so the "Questions" label became hidden text; the Q buttons in the phone menu ran off the screen.
+  - Final review found three small problems, all fixed: "1 sales" instead of "1 sale" in Q7, Q8 and Q10; Q10 said "1 sales cost"; and the Insights text said the median "hardly moves ($370,000 to $370,000)", which now reads "does not move at all".
+  - Tried Q8 and Q10 with 0, negative numbers, decimals, blank boxes, 1e15 and amounts above $5,000,000: no errors, the scope is applied, and the page says so. The boundary values $10,000 and $5,000,000 match a pandas count.
+  - No sideways scrolling at 375, 768 or 1280px in either theme. Contrast still has 0 failures.

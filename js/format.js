@@ -19,6 +19,8 @@ window.CT = window.CT || {};
     pctSigned: (r, d = 1) => (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r * 100).toFixed(d) + "%",
     // 7 -> "7", 34.25 -> "34.3"
     num1: (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1)),
+    // 1 -> "1 sale", 2 -> "2 sales"
+    sales: (n) => (n === 1 ? "1 sale" : n.toLocaleString("en-US") + " sales"),
     days: (v) => (Number.isInteger(v) ? v : v.toFixed(1)) + (v === 1 ? " day" : " days"),
     // ["A"] -> "A"; ["A","B"] -> "A and B"; ["A","B","C"] -> "A, B and C"
     list: (names) => names.length <= 1 ? (names[0] || "") :

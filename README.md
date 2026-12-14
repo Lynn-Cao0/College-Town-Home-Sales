@@ -21,6 +21,7 @@ There is also:
 - An **Explore** section: a map of the campuses that filters the page, a filter bar, live key numbers, a chart and a sortable table.
 - A **side-by-side comparison** of any two campus areas or cities.
 - An **Insights** section on data quality and on building the site with a coding agent.
+- A sticky navigation bar (a menu on phones) that highlights the section you are reading.
 
 Filters, comparison picks and question inputs are saved in the page address, so a copied link opens the same view.
 The page has light and dark modes and works on phones.
