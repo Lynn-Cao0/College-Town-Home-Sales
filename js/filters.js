@@ -12,10 +12,10 @@ window.CT = window.CT || {};
   const COLS = [
     { key: "city", label: "City", num: false, fmt: (v) => F.esc(v) },
     { key: "n", label: "Sales", num: true, fmt: F.int },
-    { key: "median", label: "Median price", num: true, fmt: F.money },
-    { key: "mean", label: "Mean price", num: true, fmt: F.money },
+    { key: "median", label: "Median sale price", num: true, fmt: F.money },
+    { key: "mean", label: "Mean sale price", num: true, fmt: F.money },
     { key: "dom", label: "Median days on market", num: true, fmt: (v) => F.days(v) },
-    { key: "ppsf", label: "Median $ per sq ft", num: true, fmt: (v) => F.money(v) },
+    { key: "ppsf", label: "Median price per sq ft", num: true, fmt: (v) => F.money(v) },
     { key: "miles", label: "Median miles to campus", num: true, fmt: (v) => v.toFixed(1) },
   ];
 
@@ -81,8 +81,13 @@ window.CT = window.CT || {};
   }
 
   // ---------- rendering ----------
-  const sortIcon = (state) => `<svg class="sort-icon" viewBox="0 0 10 14" width="10" height="14" aria-hidden="true">
-      <path d="M5 1 L9 6 H1 Z" class="${state === "asc" ? "on" : ""}"/><path d="M5 13 L1 8 H9 Z" class="${state === "desc" ? "on" : ""}"/></svg>`;
+  // Three distinct icons: unsorted (both arrows, quiet), ascending (one up arrow), descending (one down arrow).
+  const SORT_PATHS = {
+    none: '<path d="M5 1 L9 6 H1 Z"/><path d="M5 13 L1 8 H9 Z"/>',
+    asc: '<path d="M5 1 L9 6 H6.3 V13 H3.7 V6 H1 Z"/>',
+    desc: '<path d="M5 13 L9 8 H6.3 V1 H3.7 V8 H1 Z"/>',
+  };
+  const sortIcon = (state) => `<svg class="sort-icon ${state}" viewBox="0 0 10 14" width="10" height="14" aria-hidden="true">${SORT_PATHS[state]}</svg>`;
 
   function renderTable(list) {
     const key = ST.get("sort"), dir = ST.get("dir");
@@ -99,10 +104,11 @@ window.CT = window.CT || {};
     const head = COLS.map((c) => {
       const st = c.key === col.key ? dir : "none";
       const aria = st === "asc" ? "ascending" : st === "desc" ? "descending" : "none";
-      return `<th class="${c.num ? "num" : ""}" aria-sort="${aria}"><button type="button" data-sort="${c.key}">${c.label}${sortIcon(st)}</button></th>`;
+      const hint = st === "none" ? "Sort by " + c.label.toLowerCase() : "Sorted " + aria + " by " + c.label.toLowerCase() + ". Click to reverse.";
+      return `<th scope="col" class="${c.num ? "num" : ""}" aria-sort="${aria}"><button type="button" data-sort="${c.key}" title="${hint}">${c.label}${sortIcon(st)}</button></th>`;
     }).join("");
     const body = list.map((r) => "<tr>" + COLS.map((c) =>
-      `<td class="${c.num ? "num" : ""}">${r[c.key] == null ? '<span class="na">n/a</span>' : c.fmt(r[c.key])}</td>`).join("") + "</tr>").join("");
+      `<td class="${(c.num ? "num" : "") + (c.key === col.key ? " sorted" : "")}">${r[c.key] == null ? '<span class="na">n/a</span>' : c.fmt(r[c.key])}</td>`).join("") + "</tr>").join("");
     $("explore-table").innerHTML = `<table class="sortable"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
 
@@ -136,7 +142,7 @@ window.CT = window.CT || {};
     if (pmin != null || pmax != null) parts.push((pmin != null ? F.money(pmin) : "any") + "–" + (pmax != null ? F.money(pmax) : "any"));
     const a = areaBounds();
     if (a.narrowed) parts.push(F.int(a.min) + "–" + F.int(a.max) + " sq ft");
-    for (const [k, , label] of FEATURES) if (g(k) !== "any") parts.push(label + ": " + g(k));
+    for (const [k, , label] of FEATURES) if (g(k) !== "any") parts.push(label + ": " + g(k)[0].toUpperCase() + g(k).slice(1));
     return parts.length ? parts.join(" · ") : "No filters: all valid-price sales";
   }
 
@@ -149,19 +155,22 @@ window.CT = window.CT || {};
     const k = keyNumbers(rows);
     CT.results.explore = { key: k, filters: describeFilters() };
     const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-    $("key-numbers").innerHTML =
-      stat(F.int(k.n), "sales") +
-      stat(k.n ? F.money(k.median) : "—", "median sale price") +
-      stat(k.dom != null ? F.days(k.dom) : "—", `median days on market (${F.int(k.nDom)} with both dates)`) +
-      stat(k.ppsf != null ? F.money(k.ppsf) : "—", `median price per sq ft (${F.int(k.nPpsf)} with living area)`);
-    const empty = $("explore-empty");
+    const results = $("explore-results"), placeholder = $("explore-empty-results");
     if (!rows.length) {
-      empty.classList.remove("hidden");
-      $("explore-results").classList.add("hidden");
+      // Nothing matches: one friendly message instead of cards full of "$0" or "NaN", and no empty chart or table.
+      $("key-numbers").innerHTML = F.emptyState(F.esc(describeFilters()),
+        "Try widening the price or living-area range, choosing <b>All</b> for a filter, or press <b>Reset filters</b>.");
+      results.classList.add("hidden");
+      placeholder.classList.remove("hidden");
       return;
     }
-    empty.classList.add("hidden");
-    $("explore-results").classList.remove("hidden");
+    $("key-numbers").innerHTML =
+      stat(F.int(k.n), "sales") +
+      stat(F.money(k.median), "median sale price") +
+      stat(k.dom != null ? F.days(k.dom) : "n/a", `median days on market (${F.int(k.nDom)} with both dates)`) +
+      stat(k.ppsf != null ? F.money(k.ppsf) : "n/a", `median price per sq ft (${F.int(k.nPpsf)} with living area)`);
+    placeholder.classList.add("hidden");
+    results.classList.remove("hidden");
     const list = byCity(rows);
     renderChart(list);
     renderTable(list);
@@ -199,6 +208,12 @@ window.CT = window.CT || {};
       `<option value="${F.esc(v)}"${String(v) === String(value) ? " selected" : ""}>${F.esc(t)}</option>`).join("")}</select></label>`;
   }
 
+  // Any / Yes / No / Unknown as a segmented control (radio buttons, so arrow keys move between options).
+  function segHtml(key, label, opts, value) {
+    return `<fieldset class="ctl seg-ctl"><legend>${label}</legend><div class="seg">${opts.map(([v, t]) =>
+      `<label><input type="radio" name="f-${key}" value="${v}"${v === value ? " checked" : ""}><span>${t}</span></label>`).join("")}</div></fieldset>`;
+  }
+
   function build() {
     const d = CT.data;
     const la = d.valid.map((r) => r.living_area_sqft).filter((v) => v != null);
@@ -220,7 +235,7 @@ window.CT = window.CT || {};
 
     const feat = [["any", "Any"], ["yes", "Yes"], ["no", "No"], ["unknown", "Unknown"]];
     $("filter-bar").innerHTML = `
-      <button type="button" class="btn filter-toggle" id="f-toggle" aria-expanded="false" aria-controls="filter-body">Show filters</button>
+      <button type="button" class="btn filter-toggle" id="f-toggle" aria-expanded="false" aria-controls="filter-body"><span id="f-toggle-text">Show filters</span><svg class="chev" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1.5 5 5 5-5"/></svg></button>
       <div id="filter-body">
       <div class="filter-grid">
         ${selectHtml("f-campus", "Campus area", [["all", "All"], ...d.campuses.map((c) => [c, c])], ST.get("campus"))}
@@ -228,8 +243,8 @@ window.CT = window.CT || {};
         ${selectHtml("f-year", "Year of sale", [["all", "All"], ...YEARS.map((y) => [y, y])], ST.get("year"))}
         ${selectHtml("f-beds", "Bedrooms", BEDS, ST.get("beds"))}
         <div class="ctl"><span>Sale price ($, inclusive)</span>
-          <div class="pair"><input id="f-pmin" type="number" min="0" step="1000" placeholder="min" aria-label="Minimum sale price" value="${F.esc(ST.get("pmin"))}">
-          <span>to</span><input id="f-pmax" type="number" min="0" step="1000" placeholder="max" aria-label="Maximum sale price" value="${F.esc(ST.get("pmax"))}"></div></div>
+          <div class="pair"><input id="f-pmin" type="number" min="0" step="1000" placeholder="No min" aria-label="Minimum sale price" value="${F.esc(ST.get("pmin"))}">
+          <span>to</span><input id="f-pmax" type="number" min="0" step="1000" placeholder="No max" aria-label="Maximum sale price" value="${F.esc(ST.get("pmax"))}"></div></div>
         <div class="ctl ctl-wide"><span>Living area (sq ft, inclusive)</span>
           <div class="dual" id="f-area-dual">
             <div class="track"></div><div class="fill" id="f-area-fill"></div>
@@ -239,24 +254,25 @@ window.CT = window.CT || {};
           <div class="pair"><input id="f-amin" type="number" min="${area.min}" max="${area.max}" step="50" aria-label="Minimum living area" value="${F.esc(ST.get("amin"))}">
           <span>to</span><input id="f-amax" type="number" min="${area.min}" max="${area.max}" step="50" aria-label="Maximum living area" value="${F.esc(ST.get("amax"))}"></div>
           <small id="f-area-note" class="note"></small></div>
-        ${FEATURES.map(([k, , label]) => selectHtml("f-" + k, label, feat, ST.get(k))).join("")}
+        <div class="feat-row">${FEATURES.map(([k, , label]) => segHtml(k, label, feat, ST.get(k))).join("")}</div>
       </div>
       <div class="filter-actions">
-        <button type="button" id="f-reset" class="btn">Reset filters</button>
-        <button type="button" id="copy-link" class="btn btn-primary">Copy link</button>
-        <span id="copy-status" class="note" role="status"></span>
+        <button type="button" id="f-reset" class="btn"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset filters</button>
+        <button type="button" id="copy-link" class="btn btn-primary"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Copy link</button>
+        <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
         <small class="note">The scope of $10,000 to $5,000,000 always applies. These filters do not change Q1–Q10.</small>
       </div>
       </div>`;
     $("f-toggle").addEventListener("click", () => {
       const open = $("filter-bar").classList.toggle("open");
       $("f-toggle").setAttribute("aria-expanded", String(open));
-      $("f-toggle").textContent = open ? "Hide filters" : "Show filters";
+      $("f-toggle-text").textContent = open ? "Hide filters" : "Show filters";
     });
 
     const bindSelect = (id, key) => $(id).addEventListener("change", (e) => { ST.set(key, e.target.value); update(); });
     bindSelect("f-campus", "campus"); bindSelect("f-city", "city"); bindSelect("f-year", "year"); bindSelect("f-beds", "beds");
-    for (const [k] of FEATURES) bindSelect("f-" + k, k);
+    for (const [k] of FEATURES) document.querySelectorAll(`input[name="f-${k}"]`).forEach((r) =>
+      r.addEventListener("change", (e) => { if (e.target.checked) { ST.set(k, e.target.value); update(); } }));
     const bindNumber = (id, key, after) => $(id).addEventListener("input", (e) => { ST.set(key, e.target.value.trim()); if (after) after(); update(); });
     bindNumber("f-pmin", "pmin"); bindNumber("f-pmax", "pmax");
     bindNumber("f-amin", "amin", syncSlider); bindNumber("f-amax", "amax", syncSlider);
@@ -276,16 +292,22 @@ window.CT = window.CT || {};
     $("f-reset").addEventListener("click", () => {
       for (const k of ["campus", "city", "year", "beds", "pmin", "pmax", "amin", "amax", "garage", "basement", "fireplace"]) ST.set(k, ST.defaults[k]);
       for (const [id, k] of [["f-campus", "campus"], ["f-city", "city"], ["f-year", "year"], ["f-beds", "beds"], ["f-pmin", "pmin"], ["f-pmax", "pmax"],
-        ["f-amin", "amin"], ["f-amax", "amax"], ["f-garage", "garage"], ["f-basement", "basement"], ["f-fireplace", "fireplace"]]) $(id).value = ST.get(k);
+        ["f-amin", "amin"], ["f-amax", "amax"]]) $(id).value = ST.get(k);
+      for (const [k] of FEATURES) document.querySelectorAll(`input[name="f-${k}"]`).forEach((r) => { r.checked = r.value === ST.get(k); });
       syncSlider(); update();
     });
 
+    let copyTimer;
     $("copy-link").addEventListener("click", async () => {
       ST.writeUrl();
-      const url = location.href;
-      try { await navigator.clipboard.writeText(url); $("copy-status").textContent = "Link copied."; }
-      catch (e) { window.prompt("Copy this link:", url); }
-      setTimeout(() => { $("copy-status").textContent = ""; }, 3000);
+      const url = location.href, status = $("copy-status");
+      let ok = true;
+      try { await navigator.clipboard.writeText(url); }
+      catch (e) { ok = false; window.prompt("Copy this link:", url); }
+      status.innerHTML = ok ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>Link copied' : "";
+      status.classList.toggle("show", ok);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { status.classList.remove("show"); }, 2200);
     });
 
     // table header clicks: first click sorts (text A→Z, numbers high→low), second click reverses

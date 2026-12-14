@@ -67,3 +67,22 @@ Check: city medians (sales ≥ $1,000) matched the table in docs/data_descriptio
   - Chart failures fixed at 375px: axis titles cut off (Q4, Q5, Q6, Q8), tick labels running together (Q5, Q6, Q10), Q3 right-hand labels cut off, Q4 and Q7 titles clipped, the Insights median label overlapping a tick. In dark mode the Q2 legend text used the default dark color.
   - No sideways scrolling at 375, 768 or 1280px in either theme.
   - The tile servers are blocked in the agent's test environment, so the map was tested with stand-in tiles for three cases: Esri works, Esri fails and OSM works, and everything fails. Please check the real tiles on the live site.
+
+## 2026-12-14: Design round 2, controls, interactions and finishing touches
+
+- **Asked:** "I merged PR #4. DESIGN ROUND 2 of 3 ... Do not change how any number is computed; re-run scripts/verify_answers.py and confirm the output is unchanged." (full prompt: style every control, hover and focus states, sortable header icons with aria-sort, a "Link copied" confirmation, loading and error states, empty states, proofreading, favicon.)
+- **Agent produced:**
+  - Every control is styled to match the site: dropdowns, number boxes, the two-handle range slider, Any/Yes/No/Unknown segmented buttons, the comparison mode switch, checkboxes (ready for later use), buttons, the dark-mode toggle, Copy link, Reset filters and Show/Hide filters.
+  - Every control has a hover state and a 3px focus ring in the accent color that works in both themes. Map markers can be reached with Tab and pressed with Enter.
+  - Sortable table headers have three SVG icons (unsorted, ascending, descending), the active column is highlighted, and `aria-sort` is set.
+  - "Copy link" shows "Link copied" for about two seconds.
+  - A loading card with a spinner and placeholders, and a friendly error card with a "Try again" button if the data fails to load.
+  - One empty-state message ("No sales match these settings", what was asked, and a hint) for the key numbers, chart and table in Explore and for Q7 to Q10.
+  - A favicon, and a proofread of the visible text.
+- **Checked or changed:**
+  - verify_answers.py output is byte-identical. The page numbers at every Q7–Q10 test setting are identical (two answer sentences in Q7 were reworded, numbers unchanged).
+  - Tabbed through the whole page: the order follows the page. Caught and fixed three problems: the "Show filters" button was still a tab stop on wide screens, where it is hidden; the map markers failed to become tab stops (Leaflet had not drawn them yet, so the page did not finish loading); on desktop the word "Unknown" was cut off in the Yes/No buttons, so the three feature filters now sit on their own row.
+  - Tested empty results for Explore (two cases), Q8 (two cases) and Q10: no charts or tables are drawn, and no "NaN" or "$0" appears. Q8 with a price range above $5,000,000 used to say "the minimum is above the maximum", which was wrong; it now says valid prices stop at $5,000,000. Q7 and Q9 always have sales, so their empty messages cannot be reached from the controls.
+  - Tested the loading card with a slow file and the error card with a missing file.
+  - Proofread: "median price" became "median sale price" and "price per square foot" became "price per sq ft", so each term has one wording. No placeholder text was found in the page, title, description or footer.
+  - No sideways scrolling at 375, 768 or 1280px in either theme. All text still meets the contrast limits.

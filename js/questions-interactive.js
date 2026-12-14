@@ -65,13 +65,13 @@ window.CT = window.CT || {};
       return { beds, list, low, nCities: withSales.length, total: S.sum(withSales.map((x) => x.n)) };
     },
     answer(r) {
-      if (r.empty) return `<p>${r.empty}</p>`;
+      if (r.empty) return F.emptyState(r.empty, "Try a different number of bedrooms.");
       const t = r.list[0];
       const none = r.list.filter((x) => x.n === 0).map((x) => x.city);
       return `<p>For homes with exactly <strong>${r.beds}</strong> bedroom${r.beds === 1 ? "" : "s"}, ${strong(r.low)}
         ${r.low.length > 1 ? "tie for" : "has"} the lowest median sale price: <strong>${F.money(t.value)}</strong>
         (${r.low.map((c) => F.int(r.list.find((x) => x.city === c).n) + " sales" + (r.low.length > 1 ? " in " + F.esc(c) : "")).join(", ")}).</p>
-        <p>${F.int(r.total)} sales in ${r.nCities} of ${r.list.length} cities have ${r.beds} bedrooms.
+        <p>${F.int(r.total)} sales with exactly ${r.beds} bedroom${r.beds === 1 ? "" : "s"}, in ${r.nCities} of ${r.list.length} cities.
         ${none.length ? `No sales: ${F.list(none.map(F.esc))}.` : ""}
         ${r.list.some((x) => x.n > 0 && x.n < 10) ? "Medians based on fewer than 10 sales are shaky; check the sales count." : ""}</p>`;
     },
@@ -111,7 +111,12 @@ window.CT = window.CT || {};
       });
       list.sort((a, b) => (a.value == null) - (b.value == null) || a.value - b.value || a.city.localeCompare(b.city));
       const base = { rg, list, nRows: rows.length };
-      if (rg.lo > rg.hi) return Object.assign(base, { empty: "The minimum price is above the maximum, so no sales match. Lower the minimum or raise the maximum." });
+      if (rg.lo > rg.hi) {
+        const mn = num(inp.q8min), mx = num(inp.q8max);
+        return Object.assign(base, { outOfScope: !(mn != null && mx != null && mn > mx), empty: mn != null && mx != null && mn > mx
+          ? "The minimum price is above the maximum."
+          : `Valid sale prices run from ${F.money(R.PRICE_MIN)} to ${F.money(R.PRICE_MAX)}, so no sales fall between ${F.money(mn == null ? R.PRICE_MIN : mn)} and ${F.money(mx == null ? R.PRICE_MAX : mx)}.` });
+      }
       if (!rows.length) return Object.assign(base, { empty: `No sales from ${F.money(rg.lo)} to ${F.money(rg.hi)} have both a list date and a contract date.` });
       const withSales = list.filter((x) => x.n > 0);
       const fast = S.argBest(withSales, (x) => x.value, "min").map((x) => x.city);
@@ -119,7 +124,7 @@ window.CT = window.CT || {};
     },
     answer(r) {
       const scope = r.rg.clipped ? ` <em>(the $10,000 to $5,000,000 scope was applied to what you typed)</em>` : "";
-      if (r.empty) return `<p>${r.empty}${scope}</p>`;
+      if (r.empty) return F.emptyState(r.empty + (r.outOfScope ? "" : scope), "Widen the price range: lower the minimum or raise the maximum.");
       const t = r.list[0];
       const none = r.list.filter((x) => x.n === 0).map((x) => x.city);
       return `<p>For sales from <strong>${F.money(r.rg.lo)}</strong> to <strong>${F.money(r.rg.hi)}</strong>${scope},
@@ -150,7 +155,7 @@ window.CT = window.CT || {};
   Q.push({
     id: "q9", label: "Q9",
     title: "Which month is busiest?",
-    question: "Pick a city and a year. Number of sales closed in each month. Uses ALL rows with a sale date (no price rule).",
+    question: "Pick a city and a year. Number of sales closed in each month. Uses all rows with a sale date (no price rule).",
     controls: [
       { key: "q9city", label: "City", type: "select", def: () => "Champaign, IL", options: (d) => d.cities.map((c) => [c, c]) },
       { key: "q9year", label: "Year", type: "select", def: () => "2025",
@@ -168,7 +173,7 @@ window.CT = window.CT || {};
       return { city, year, counts, total, best, top, lastMonth };
     },
     answer(r) {
-      if (r.empty) return `<p>${r.empty}</p>`;
+      if (r.empty) return F.emptyState(F.esc(r.empty), "Pick a different city or year.");
       const names = r.top.map((i) => MONTHS[i]);
       const partial = r.lastMonth < 12 ? `<p>The data was collected in March 2026, so ${r.year} only has sales through ${MONTHS[r.lastMonth - 1]}; later months show 0.</p>` : "";
       return `<p>In <strong>${F.esc(r.city)}</strong> in ${r.year}, the busiest month${names.length > 1 ? "s were" : " was"} ${strong(names)}
@@ -224,7 +229,7 @@ window.CT = window.CT || {};
     },
     answer(r) {
       const scope = r.clipped ? ` <em>(the $5,000,000 scope limit was applied to the budget you typed)</em>` : "";
-      if (r.empty) return `<p>${F.esc(r.empty)}${scope}</p>`;
+      if (r.empty) return F.emptyState(F.esc(r.empty) + scope, "Raise the maximum budget or lower the minimum number of bedrooms.");
       return `<p>Near <strong>${F.esc(r.campus)}</strong>, <strong>${F.int(r.n)}</strong> valid-price sales cost ${F.money(r.budget)} or less${scope}
         and have ${r.minBeds == null ? "any number of" : `<strong>${r.minBeds}</strong> or more`} bedrooms.
         Their median distance to campus is <strong>${r.median.toFixed(2)} miles</strong>

@@ -84,10 +84,10 @@ window.CT = window.CT || {};
     syncDefaults();
 
     $("cmp-controls").innerHTML = `
-      <fieldset class="seg"><legend>Compare</legend>
-        <label><input type="radio" name="cmpmode" value="campus"${ST.get("cmpmode") === "campus" ? " checked" : ""}> Campus areas</label>
-        <label><input type="radio" name="cmpmode" value="city"${ST.get("cmpmode") === "city" ? " checked" : ""}> Cities</label>
-      </fieldset>
+      <fieldset class="ctl seg-ctl"><legend>Compare</legend><div class="seg">
+        <label><input type="radio" name="cmpmode" value="campus"${ST.get("cmpmode") === "campus" ? " checked" : ""}><span>Campus areas</span></label>
+        <label><input type="radio" name="cmpmode" value="city"${ST.get("cmpmode") === "city" ? " checked" : ""}><span>Cities</span></label>
+      </div></fieldset>
       <label class="ctl"><span id="cmp-a-label"></span><select id="cmp-a"></select></label>
       <label class="ctl"><span id="cmp-b-label"></span><select id="cmp-b"></select></label>`;
     $("cmp-charts").innerHTML = METRICS.map((m, i) => `<div class="cmp-chart" id="cmp-chart-${i}" role="img" aria-label="${m.label}"></div>`).join("");

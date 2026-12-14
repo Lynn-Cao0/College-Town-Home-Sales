@@ -83,7 +83,7 @@ window.CT = window.CT || {};
           (${F.int(laMin)} to ${F.int(laMax)} sq ft), they are included. Once either end is narrowed, they are left out, because they cannot be shown to be inside the range.</li>
         <li><b>Garage, basement and fireplace</b> each offer Any, Yes, No and Unknown. A blank value is Unknown, never No.
           Among valid-price sales, ${F.int(bsmtBlank)} have no basement value and ${F.int(fpBlank)} have no fireplace value; every sale has a garage value.</li>
-        <li><b>Key numbers.</b> Median days on market uses only filtered sales with both dates. Median price per square foot is
+        <li><b>Key numbers.</b> Median days on market uses only filtered sales with both dates. Median price per sq ft is
           sale price ÷ <code>living_area_sqft</code>, only for sales with a living area above 0 (${F.int(laZero)} valid-price sales record 0).</li>
         <li>The filter settings (including a campus picked on the map), the table sort, the comparison picks and the inputs of Q7 to Q10 are stored in the page address, so a copied link opens the same view. The light or dark choice is saved in your browser instead.</li>
       </ul>
@@ -94,9 +94,9 @@ window.CT = window.CT || {};
       finds, for each campus area, the point whose distance to every home best matches it (least squares). The fitted points reproduce
       every row's <code>miles_to_campus</code> to within 0.05 miles, which is the rounding of that column. They are saved in
       <code>data/campus_landmarks.json</code>. A marker's tooltip shows all valid-price sales in that campus area, whatever the filters.
-      Clicking a marker sets the Campus area filter, exactly like the dropdown; clicking it again clears it. Background tiles: Esri's keyless light or dark gray Canvas basemaps with a place-name layer (Tiles © Esri). If those cannot load, the map switches to OpenStreetMap tiles (© OpenStreetMap contributors), and a small note appears if tiles still fail.</p>
+      Clicking a marker sets the campus area filter, exactly like the dropdown; clicking it again clears it. Background tiles: Esri's keyless light or dark gray Canvas basemaps with a place-name layer (Tiles © Esri). If those cannot load, the map switches to OpenStreetMap tiles (© OpenStreetMap contributors), and a small note appears if tiles still fail.</p>
       <h3>Comparison</h3>
-      <p>The side-by-side comparison uses valid-price sales only and ignores the filter bar. Days on market and price per square foot follow
+      <p>The side-by-side comparison uses valid-price sales only and ignores the filter bar. Days on market and price per sq ft follow
       the same rules as the key numbers (both dates required; living area above 0). Each measure gets its own small chart, so values with
       different units never share an axis.</p>
       <h3>Q7 to Q10</h3>
@@ -181,7 +181,9 @@ window.CT = window.CT || {};
       const result = q.compute(d, now);
       result.inputs = now;
       CT.results[q.id] = result;
-      sec.querySelector(".answer").innerHTML = q.answer(result);
+      const ans = sec.querySelector(".answer");
+      ans.innerHTML = q.answer(result);
+      ans.classList.toggle("is-empty", !!result.empty);   // friendly "No sales match these settings" message, no empty chart or table
       if (result.empty) {
         fig.classList.add("hidden");
         sec.querySelector(".table-slot").innerHTML = "";
@@ -202,7 +204,13 @@ window.CT = window.CT || {};
   }
 
   CT.results = {};
-  CT.ready = CT.loadData().then((d) => {
+  // The page needs PapaParse and ECharts from their CDNs; say so plainly if one of them did not arrive.
+  function checkLibraries() {
+    const missing = [["Papa", "the CSV reader"], ["echarts", "the charting library"]].filter(([g]) => typeof window[g] === "undefined");
+    if (missing.length) throw new Error(missing.map((m) => m[1]).join(" and ") + " could not be downloaded");
+  }
+
+  CT.ready = Promise.resolve().then(() => { checkLibraries(); return CT.loadData(); }).then((d) => {
     overview(d);
     methods(d);
     $("overview").classList.remove("hidden");
@@ -225,7 +233,11 @@ window.CT = window.CT || {};
   }).catch((err) => {
     const el = $("loading");
     el.classList.add("error");
-    el.textContent = "Sorry, the data could not be loaded (" + (err && err.message ? err.message : err) + "). Please reload the page.";
+    el.innerHTML = `<div class="loading-head"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.01"/></svg>
+      <div><strong>Sorry, the data could not be loaded.</strong>
+        <span>Check your internet connection, then try again. What the browser reported: ${F.esc(err && err.message ? err.message : err)}.</span>
+        <button type="button" class="btn btn-primary" id="reload">Try again</button></div></div>`;
+    $("reload").addEventListener("click", () => location.reload());
     console.error(err);
   });
 })(window.CT);

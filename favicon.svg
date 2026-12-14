@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .bg { fill: #16202e; }
+    .roof { fill: #6ea8f7; }
+    .body { fill: #f4f1ea; }
+    .door { fill: #16202e; }
+  </style>
+  <rect class="bg" width="64" height="64" rx="14"/>
+  <path class="roof" d="M32 11 8 31h8v22h32V31h8z"/>
+  <path class="body" d="M32 17 14 32v18h36V32z"/>
+  <rect class="door" x="27" y="34" width="10" height="16" rx="1.5"/>
+</svg>
