@@ -23,6 +23,7 @@
 <nav class="toc" aria-label="Sections">
   <ul id="toc">
     <li><a href="#overview">Overview</a></li>
+    <li><a href="#explore">Explore</a></li>
     <li><a href="#methods">Data and methods</a></li>
   </ul>
 </nav>
@@ -36,12 +37,31 @@
     <div class="stats" id="overview-stats"></div>
   </section>
 
+  <section id="explore" class="hidden">
+    <h2>Explore the sales</h2>
+    <p class="question">Narrow the sales with the filters. The key numbers, the chart and the table below update as you go.
+      The questions further down (Q1–Q10) do not use these filters.</p>
+    <div id="filter-bar" class="filter-bar"></div>
+    <h3>Key numbers</h3>
+    <div class="stats" id="key-numbers" aria-live="polite"></div>
+    <div id="explore-empty" class="empty hidden" role="status">No sales match these filters. Try widening the price or living-area range,
+      choosing "All" for a filter, or press <b>Reset filters</b>.</div>
+    <div id="explore-results">
+      <figure class="chart"><div class="chart-box" id="explore-chart" role="img" aria-label="Median sale price by city for the filtered sales"></div>
+        <figcaption>Median of the filtered sales in each city. Cities with no matching sales are not shown.</figcaption></figure>
+      <h3>Results by city</h3>
+      <p class="caption">Click a column heading to sort by it; click again to reverse. Medians of days on market use only sales with both dates;
+        price per square foot uses only sales with a living area above 0.</p>
+      <div id="explore-table" class="table-wrap"></div>
+    </div>
+  </section>
+
   <section id="methods" class="methods hidden">
     <h2>Data and methods</h2>
     <div id="methods-body"></div>
   </section>
 
-  <!-- Question sections (Q1, Q2, ...) are added here by js/main.js from the list in js/questions.js -->
+  <!-- Question sections are added here by js/main.js: Q1–Q6 from js/questions.js, Q7–Q10 from js/questions-interactive.js -->
   <div id="questions"></div>
 </main>
 
@@ -56,10 +76,13 @@
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
 <script src="js/format.js"></script>
+<script src="js/state.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/data.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/questions.js"></script>
+<script src="js/filters.js"></script>
+<script src="js/questions-interactive.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

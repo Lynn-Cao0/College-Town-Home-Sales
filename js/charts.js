@@ -38,12 +38,13 @@ window.CT = window.CT || {};
 
   function make(el, option) {
     fitNarrow(el, option);
-    const chart = echarts.init(el, null, { renderer: "canvas" });
+    let chart = echarts.getInstanceByDom(el);
+    if (chart) chart.resize();
+    else { chart = echarts.init(el, null, { renderer: "canvas" }); charts.push(chart); }
     chart.setOption(Object.assign({
       textStyle: { fontFamily: fonts.body, color: colors.ink },
       animationDuration: 600,
-    }, option));
-    charts.push(chart);
+    }, option), true);   // true = replace the previous option entirely
     return chart;
   }
 

@@ -29,6 +29,11 @@ Apply these to every number on the site unless a question says otherwise. They a
 - Q6 tax burden = sum(tax_annual_amount) / sum(sale_price), using rows with a valid price AND tax_annual_amount > 0 AND tax_annual_amount < 10% of sale_price.
 - Blank values are unknown: never treat them as zero or "no".
 - Formatting: money as $410,000, percents as 7.6%. Each question section has a written answer with the exact numbers and a chart with a title, axis labels, formatted numbers and the key values labeled or in the tooltip. The answer city/area is in the accent color; others are a quieter color.
+- Q1–Q6 never change when a filter changes. The global filter bar affects only the key numbers and the Explore section (chart + sortable table), never Q1–Q10.
+- Global filters: campus area, city, year (2023–2026), bedrooms (1, 2, 3, 4, 5+), price min/max, living area range (slider + boxes), garage/basement/fireplace (Any / Yes / No / Unknown; blank = Unknown, never No). The $10,000–$5,000,000 scope always applies on top of the price boxes. Living area at full extent includes rows with a blank living area; once narrowed they are excluded.
+- Key numbers: sales, median price, median days on market (both dates), median price per sq ft (living_area_sqft > 0 only). If nothing matches, show a friendly message, not empty charts.
+- Q7–Q10 each have their own inputs and depend only on them. Ranges are inclusive; report all ties; highlight the answer city in the accent color. Q7, Q8 and Q10 always apply the $10,000–$5,000,000 scope even if a higher amount is typed. Q9 uses all rows with a sale_date (no price rule), months with no sales show 0. Q10 excludes rows with blank beds.
+- Every filter setting, the table sort, and every Q7+ input is stored in the URL query string; a copied link must restore the same view.
 - After changing any answer, run `python3 scripts/verify_answers.py` and make sure the site shows the same numbers.
 
 ## Code layout
@@ -36,4 +41,6 @@ Apply these to every number on the site unless a question says otherwise. They a
 - index.html: page skeleton. css/style.css: styles (fonts: Fraunces headings, Source Sans 3 body, IBM Plex Mono captions).
 - js/data.js loads the CSV once with PapaParse and keeps rows in memory as `CT.data` (`rows` = all rows, `valid` = valid-price rows).
 - js/stats.js (median, mean, quantiles, ranks, ties), js/format.js (number formats), js/charts.js (ECharts styling).
-- js/questions.js holds one object per question (compute / answer / chart / caption / table). js/main.js builds a section for each. To add Q7+, append an object to that list.
+- js/questions.js holds Q1–Q6 (fixed answers), one object per question (compute / answer / chart / caption / table). js/main.js builds a section for each.
+- js/questions-interactive.js holds Q7–Q10: the same shape plus `controls`; compute(data, inputs) gets only its own inputs.
+- js/state.js keeps settings in the URL (`CT.state.define/get/set`). js/filters.js builds the global filter bar, key numbers and Explore section (`CT.data.valid` is the base; never touches Q1–Q10).
