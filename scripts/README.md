@@ -13,3 +13,11 @@ An independent check of the site's answers to Q1–Q6, written with pandas. It m
 ```bash
 python3 scripts/verify_answers.py
 ```
+
+## campus_landmarks.py
+
+Computes each campus landmark's latitude and longitude from the data and writes `data/campus_landmarks.json`, which the map on the site reads. The description sheet names the landmarks but not their coordinates. Every row's `miles_to_campus` is the distance from the home to its landmark, so the script finds the point that best matches those distances (least squares). It also prints how closely each point reproduces `miles_to_campus`: within 0.05 miles for every row. Run it from the repository root:
+
+```bash
+python3 scripts/campus_landmarks.py
+```

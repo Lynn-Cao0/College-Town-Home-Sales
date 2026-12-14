@@ -1,51 +1,72 @@
-# [Your site's title]
+# Home Prices in 18 College Towns
 
-## Start here (delete this section before you submit)
+A one-page data report on 35,442 home sales around 11 university campuses, with an interactive explorer.
+Every number on the page is computed in your browser from the dataset when the page loads.
 
-This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
+**Live site:** https://lynn-cao0.github.io/College-Town-Home-Sales/
 
-1. **Turn on GitHub Pages.** In this repository, open **Settings**, then **Pages**. Under "Build and deployment," set **Source** to **GitHub Actions**. GitHub may suggest workflows to add. Skip them: this repository already has one, `.github/workflows/pages.yml`.
-2. **Publish for the first time.** Open the **Actions** tab, choose **Publish site to GitHub Pages** in the sidebar, click **Run workflow**, then click **Run workflow** again to confirm. If the tab already shows a failed run from when you created the repository, that's expected: Pages wasn't turned on yet. When the new run shows a green check, your site is at `https://your-username.github.io/your-repo-name/`. It shows a placeholder page until you replace `index.html`.
+## What the site answers
 
-    From then on, every push to the main branch publishes the site within a few minutes. If the live site doesn't show a change, open the **Actions** tab. A red X means the publish failed, and the run's log says why.
-3. **Open the repository in your AI coding agent.** Its project instructions are in `AGENTS.md`. If your agent reads its instructions from a file with a different name, check its documentation and copy `AGENTS.md` to that name. Add to the instructions as you learn what your agent needs.
-4. **Read `docs/data_description_sheet.md`** before you ask the agent for any analysis.
-5. **Build in small steps,** as the setup guide describes. Add an entry to `AGENT_LOG.md` each time you work with the agent.
-6. **Fill in every section below** before you submit.
+- **Q1** Which city has the highest median sale price?
+- **Q2** Where is the mean sale price furthest above the median, and why?
+- **Q3** Which cities change rank by mean price once impossible prices are removed?
+- **Q4** How did each campus area's median price change from 2024 to 2025?
+- **Q5** Where do homes go under contract fastest and slowest?
+- **Q6** Where is the property tax burden highest and lowest?
+- **Q7–Q10** Interactive questions with their own inputs: the cheapest city for a number of bedrooms, the fastest city in a price range,
+  the busiest month for a city and year, and the median distance to campus on a budget.
+
+There is also:
+
+- An **Explore** section: a map of the campuses that filters the page, a filter bar, live key numbers, a chart and a sortable table.
+- A **side-by-side comparison** of any two campus areas or cities.
+- An **Insights** section on data quality and on building the site with a coding agent.
+
+Filters, comparison picks and question inputs are saved in the page address, so a copied link opens the same view.
+The page has light and dark modes and works on phones.
+
+## Data rules
+
+The full rules are in the site's "Data and methods" section and in `AGENTS.md`. In brief:
+
+- **Valid price** = a sale price from $10,000 to $5,000,000, inclusive. This removes 71 of 35,442 rows. Q2, Q3 and Q9 use all rows on purpose.
+- **City** = city and state together (18 cities). **Campus area** = the `university` column (11 areas).
+- **Days on market** = `contract_date` − `list_date`, only when both dates exist. A blank date is unknown, never zero.
+- **Medians** are used unless a question asks for the mean. Ties are always reported.
+- **Rows are never removed for sharing an address.** `listing_id` is the key.
+- **Q6 tax burden** = sum of annual tax ÷ sum of sale price, over valid-price sales with a tax above $0 and below 10% of the price.
+- **Campus landmark coordinates** for the map are computed from the data by `scripts/campus_landmarks.py`. They are written to
+  `data/campus_landmarks.json`, because the description sheet names the landmarks but does not give their coordinates.
+
+## Checking the numbers
+
+`scripts/verify_answers.py` recomputes Q1–Q10, the map tooltips, the comparison and the Insights numbers independently with pandas.
+Its output is pasted into each pull request so it can be compared with the site.
+
+```bash
+python3 scripts/verify_answers.py
+```
+
+## How it was built
+
+Built with Claude Code on the web (Anthropic's AI coding agent), directed by prompts. Every round is recorded in `AGENT_LOG.md`.
+
+- Plain HTML, CSS and JavaScript, published as-is by GitHub Pages (`.github/workflows/pages.yml`)
+- [PapaParse](https://www.papaparse.com/) to load the CSV
+- [Apache ECharts](https://echarts.apache.org/) for the charts
+- [Leaflet](https://leafletjs.com/) for the map, with © OpenStreetMap contributors and © CARTO map tiles
+- [Google Fonts](https://fonts.google.com/): Fraunces, Source Sans 3 and IBM Plex Mono
+- pandas and NumPy for the check scripts
 
 | Path | What it is |
 |---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
-| `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
-| `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
-| `docs/data_description_sheet.md` | What every column means, and five problems in the data |
-| `AGENTS.md` | Project instructions for your AI coding agent |
-| `AGENT_LOG.md` | Your agent log |
-| `scripts/` | Scripts that make smaller data files for the site |
-| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages each time you push to main. It publishes your files as they are. If you switch to a framework that needs a build step, have your agent update it. |
-
-Don't edit any of the five dataset files. Your site needs only the CSV file. The other formats make it easier to check numbers a second way, for example with a pivot table in Excel or a SQL query on the SQLite file. In SQLite and DuckDB, the table is named `home_sales`.
-
-## What this site is for
-
-_Replace this line with your site's question and audience, or a short description of the site._
-
-## Live site
-
-https://your-username.github.io/your-repo-name/
-
-## Data notes
-
-_Replace this line. Say which rows you left out and why, and how each figure on the site is defined. "Five things that will bite you" in the description sheet lists the problems to cover._
-
-## Tools we used
-
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
+| `index.html`, `css/`, `js/` | The site |
+| `data/college_town_home_sales.csv` | The dataset the site reads (also as `.xlsx`, `.sqlite`, `.duckdb`, `.parquet`; none are edited) |
+| `data/campus_landmarks.json` | Campus landmark coordinates, made by `scripts/campus_landmarks.py` |
+| `docs/data_description_sheet.md` | What every column means, and known problems in the data |
+| `scripts/` | The check script and the landmark script |
+| `AGENTS.md`, `AGENT_LOG.md` | Instructions for the coding agent, and the log of each round |
 
 ## Citation
 
 College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
-
-## Who did what
-
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._

@@ -119,7 +119,7 @@ window.CT = window.CT || {};
       yAxis: Object.assign({ type: "category", inverse: true, data: sorted.map((x) => x.city) }, C.catAxisStyle),
       tooltip: C.tooltip((p) => `<b>${p.name}</b><br>Median sale price: ${F.money(p.value)}<br>Sales: ${F.int(sorted[p.dataIndex].n)}`),
       series: [{ type: "bar", barWidth: "62%", barMaxWidth: 26,
-        data: sorted.map((x) => ({ value: x.median, itemStyle: { color: "#5b8fd6", borderRadius: C.rounded(true) } })),
+        data: sorted.map((x) => ({ value: x.median, itemStyle: { color: C.colors.bar, borderRadius: C.rounded(true) } })),
         label: { show: true, position: "right", fontFamily: C.fonts.cap, fontSize: 11, color: C.colors.ink, formatter: (p) => F.money(p.value) } }],
     });
     el.style.display = "";
@@ -140,7 +140,11 @@ window.CT = window.CT || {};
     return parts.length ? parts.join(" · ") : "No filters: all valid-price sales";
   }
 
+  const listeners = [];
+  const notify = () => listeners.forEach((fn) => fn());
+
   function update() {
+    notify();
     const rows = filtered();
     const k = keyNumbers(rows);
     CT.results.explore = { key: k, filters: describeFilters() };
@@ -216,6 +220,8 @@ window.CT = window.CT || {};
 
     const feat = [["any", "Any"], ["yes", "Yes"], ["no", "No"], ["unknown", "Unknown"]];
     $("filter-bar").innerHTML = `
+      <button type="button" class="btn filter-toggle" id="f-toggle" aria-expanded="false" aria-controls="filter-body">Show filters</button>
+      <div id="filter-body">
       <div class="filter-grid">
         ${selectHtml("f-campus", "Campus area", [["all", "All"], ...d.campuses.map((c) => [c, c])], ST.get("campus"))}
         ${selectHtml("f-city", "City", [["all", "All"], ...d.cities.map((c) => [c, c])], ST.get("city"))}
@@ -240,7 +246,13 @@ window.CT = window.CT || {};
         <button type="button" id="copy-link" class="btn btn-primary">Copy link</button>
         <span id="copy-status" class="note" role="status"></span>
         <small class="note">The scope of $10,000 to $5,000,000 always applies. These filters do not change Q1–Q10.</small>
+      </div>
       </div>`;
+    $("f-toggle").addEventListener("click", () => {
+      const open = $("filter-bar").classList.toggle("open");
+      $("f-toggle").setAttribute("aria-expanded", String(open));
+      $("f-toggle").textContent = open ? "Hide filters" : "Show filters";
+    });
 
     const bindSelect = (id, key) => $(id).addEventListener("change", (e) => { ST.set(key, e.target.value); update(); });
     bindSelect("f-campus", "campus"); bindSelect("f-city", "city"); bindSelect("f-year", "year"); bindSelect("f-beds", "beds");
@@ -290,7 +302,15 @@ window.CT = window.CT || {};
 
     syncSlider();
     update();
+    CT.onRerender(update);
   }
 
-  CT.filters = { build, update, filtered, area: () => area };
+  // Used by the map: set the campus-area filter exactly as the dropdown would.
+  function setCampus(v) {
+    ST.set("campus", v);
+    $("f-campus").value = v;
+    update();
+  }
+
+  CT.filters = { build, update, filtered, setCampus, onChange: (fn) => listeners.push(fn), area: () => area };
 })(window.CT);
