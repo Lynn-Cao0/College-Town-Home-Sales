@@ -43,9 +43,10 @@ Apply these to every number on the site unless a question says otherwise. They a
 ## Code layout
 
 - index.html: page skeleton. css/style.css: styles (fonts: Fraunces headings, Source Sans 3 body, IBM Plex Mono captions).
+- Spacing: every gap, padding and margin uses the `--sp-1` to `--sp-8` variables in css/style.css (4, 8, 12, 16, 24, 32, 48, 64 px); colors come from the palette variables only.
 - js/data.js loads the CSV once with PapaParse and keeps rows in memory as `CT.data` (`rows` = all rows, `valid` = valid-price rows).
 - js/stats.js (median, mean, quantiles, ranks, ties), js/format.js (number formats), js/charts.js (ECharts styling).
 - js/questions.js holds Q1–Q6 (fixed answers), one object per question (compute / answer / chart / caption / table). js/main.js builds a section for each.
 - js/questions-interactive.js holds Q7–Q10: the same shape plus `controls`; compute(data, inputs) gets only its own inputs.
-- js/map.js (Leaflet campus map), js/compare.js (side-by-side comparison), js/insights.js (P1 numbers computed from data; P2 text), js/theme.js (light/dark toggle).
+- js/map.js (Leaflet campus map), js/compare.js (side-by-side comparison), js/insights.js (P1 numbers computed from data; P2 text), js/theme.js (light/dark toggle), js/nav.js (sticky navigation, current-section highlight, phone menu).
 - js/state.js keeps settings in the URL (`CT.state.define/get/set`). js/filters.js builds the global filter bar, key numbers and Explore section (`CT.data.valid` is the base; never touches Q1–Q10).

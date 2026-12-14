@@ -14,6 +14,11 @@ window.CT = window.CT || {};
       <strong>${d.cities.length}</strong> cities and towns around <strong>${d.campuses.length}</strong> university campuses,
       closing between ${years[0]} and ${years[years.length - 1]}. Each section below answers one question, with the answer in words,
       a chart, and a table of the exact numbers.`;
+    // Short intro under the page title: what the dataset covers.
+    const month = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+    const fact = (v, l) => `<li><strong>${v}</strong> ${l}</li>`;
+    $("hero-facts").innerHTML = fact(F.int(n), "home sales") + fact(d.cities.length, "cities and towns") + fact(d.campuses.length, "campus areas") +
+      fact(`${month(years[0])} to ${month(years[years.length - 1])}`, "sale dates");
     const stat = (val, label) => `<div class="stat"><div class="v">${val}</div><div class="l">${label}</div></div>`;
     $("overview-stats").innerHTML =
       stat(F.int(n), "home sales (all rows)") +
@@ -124,18 +129,28 @@ window.CT = window.CT || {};
     return `<details class="table-view"><summary>Show the numbers as a table</summary><div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></details>`;
   }
 
-  function buildQuestion(q, d) {
+  // Every question section has the same layout: label (Q1...Q10), the question, [inputs for Q7 to Q10],
+  // the answer box (key numbers in bold), the chart, then the table link.
+  function questionShell(q, controlsHtml, live) {
     const sec = document.createElement("section");
     sec.id = q.id;
-    sec.innerHTML = `<h2><span class="qnum">${q.label}</span>${F.esc(q.title)}</h2>
+    sec.className = "q-section";
+    sec.innerHTML = `<p class="eyebrow q-label">${q.label}</p>
+      <h2>${F.esc(q.title)}</h2>
       <p class="question">${F.esc(q.question)}</p>
-      <div class="answer"></div>
+      ${controlsHtml || ""}
+      <div class="answer"${live ? ' aria-live="polite"' : ""}></div>
       <figure class="chart"><div class="chart-box" role="img" aria-label="${F.esc(q.title)}"></div><figcaption></figcaption></figure>
       <div class="table-slot"></div>`;
     $("questions").appendChild(sec);
     const li = document.createElement("li");
-    li.innerHTML = `<a href="#${q.id}">${q.label}</a>`;
-    $("toc").appendChild(li);
+    li.innerHTML = `<a href="#${q.id}" data-spy="${q.id}" title="${F.esc(q.label + ": " + q.title)}">${q.label}</a>`;
+    $("toc-q").appendChild(li);
+    return sec;
+  }
+
+  function buildQuestion(q, d) {
+    const sec = questionShell(q, "", false);
 
     const result = q.compute(d);
     CT.results[q.id] = result;
@@ -161,18 +176,7 @@ window.CT = window.CT || {};
       ? `<label class="ctl"><span>${c.label}</span><select data-key="${c.key}">${c._opts.map(([v, t]) =>
           `<option value="${F.esc(v)}"${v === inputs[c.key] ? " selected" : ""}>${F.esc(t)}</option>`).join("")}</select></label>`
       : `<label class="ctl"><span>${c.label}</span><input type="number" data-key="${c.key}" ${c.attrs || ""} value="${F.esc(inputs[c.key])}"></label>`).join("");
-    const sec = document.createElement("section");
-    sec.id = q.id;
-    sec.innerHTML = `<h2><span class="qnum">${q.label}</span>${F.esc(q.title)}</h2>
-      <p class="question">${F.esc(q.question)}</p>
-      <form class="q-controls" onsubmit="return false">${ctl}<small class="note">These inputs only affect ${q.label}.</small></form>
-      <div class="answer" aria-live="polite"></div>
-      <figure class="chart"><div class="chart-box" role="img" aria-label="${F.esc(q.title)}"></div><figcaption></figcaption></figure>
-      <div class="table-slot"></div>`;
-    $("questions").appendChild(sec);
-    const li = document.createElement("li");
-    li.innerHTML = `<a href="#${q.id}">${q.label}</a>`;
-    $("toc").appendChild(li);
+    const sec = questionShell(q, `<form class="q-controls" onsubmit="return false">${ctl}<small class="note">These inputs only affect ${q.label}.</small></form>`, true);
 
     const fig = sec.querySelector("figure"), box = sec.querySelector(".chart-box");
     const run = () => {
@@ -223,9 +227,6 @@ window.CT = window.CT || {};
     CT.compare.build();
     $("insights").classList.remove("hidden");
     CT.insights.build(d);
-    const li = document.createElement("li");
-    li.innerHTML = '<a href="#insights">Insights</a>';
-    $("toc").appendChild(li);
     CT.campusMap.build();   // async: fetches data/campus_landmarks.json
     if (location.hash && document.querySelector(location.hash)) document.querySelector(location.hash).scrollIntoView();
     $("loading").remove();

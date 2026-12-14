@@ -70,7 +70,7 @@ window.CT = window.CT || {};
       const none = r.list.filter((x) => x.n === 0).map((x) => x.city);
       return `<p>For homes with exactly <strong>${r.beds}</strong> bedroom${r.beds === 1 ? "" : "s"}, ${strong(r.low)}
         ${r.low.length > 1 ? "tie for" : "has"} the lowest median sale price: <strong>${F.money(t.value)}</strong>
-        (${r.low.map((c) => F.int(r.list.find((x) => x.city === c).n) + " sales" + (r.low.length > 1 ? " in " + F.esc(c) : "")).join(", ")}).</p>
+        (${r.low.map((c) => F.sales(r.list.find((x) => x.city === c).n) + (r.low.length > 1 ? " in " + F.esc(c) : "")).join(", ")}).</p>
         <p>${F.int(r.total)} sales with exactly ${r.beds} bedroom${r.beds === 1 ? "" : "s"}, in ${r.nCities} of ${r.list.length} cities.
         ${none.length ? `No sales: ${F.list(none.map(F.esc))}.` : ""}
         ${r.list.some((x) => x.n > 0 && x.n < 10) ? "Medians based on fewer than 10 sales are shaky; check the sales count." : ""}</p>`;
@@ -130,8 +130,8 @@ window.CT = window.CT || {};
       return `<p>For sales from <strong>${F.money(r.rg.lo)}</strong> to <strong>${F.money(r.rg.hi)}</strong>${scope},
         ${strong(r.fast)} ${r.fast.length > 1 ? `tie for the shortest median time on market, each at` : "has the shortest median time on market:"}
         <strong>${F.days(t.value)}</strong>
-        (${r.fast.map((c) => F.int(r.list.find((x) => x.city === c).n) + " sales" + (r.fast.length > 1 ? " in " + F.esc(c) : "")).join(", ")}).</p>
-        <p>Based on ${F.int(r.nRows)} sales in this range with both a list date and a contract date.
+        (${r.fast.map((c) => F.sales(r.list.find((x) => x.city === c).n) + (r.fast.length > 1 ? " in " + F.esc(c) : "")).join(", ")}).</p>
+        <p>Based on ${F.sales(r.nRows)} in this range with both a list date and a contract date.
         ${none.length ? `No usable sales: ${F.list(none.map(F.esc))}.` : ""}</p>`;
     },
     chart(r, el) {
@@ -230,15 +230,15 @@ window.CT = window.CT || {};
     answer(r) {
       const scope = r.clipped ? ` <em>(the $5,000,000 scope limit was applied to the budget you typed)</em>` : "";
       if (r.empty) return F.emptyState(F.esc(r.empty) + scope, "Raise the maximum budget or lower the minimum number of bedrooms.");
-      return `<p>Near <strong>${F.esc(r.campus)}</strong>, <strong>${F.int(r.n)}</strong> valid-price sales cost ${F.money(r.budget)} or less${scope}
-        and have ${r.minBeds == null ? "any number of" : `<strong>${r.minBeds}</strong> or more`} bedrooms.
+      return `<p>Near <strong>${F.esc(r.campus)}</strong>, <strong>${F.int(r.n)}</strong> valid-price ${r.n === 1 ? "sale costs" : "sales cost"} ${F.money(r.budget)} or less${scope}
+        and ${r.n === 1 ? "has" : "have"} ${r.minBeds == null ? "any number of" : `<strong>${r.minBeds}</strong> or more`} bedrooms.
         Their median distance to campus is <strong>${r.median.toFixed(2)} miles</strong>
         (range ${r.min.toFixed(1)} to ${r.max.toFixed(1)} miles).</p>`;
     },
     chart(r, el) {
       el.style.height = "400px";
       C.make(el, {
-        title: C.title(`Miles to campus, ${r.campus}`, `${F.int(r.n)} sales at or under ${F.money(r.budget)}, ${r.minBeds == null ? "any" : r.minBeds + "+"} bedrooms · 0.5-mile bins`),
+        title: C.title(`Miles to campus, ${r.campus}`, `${F.sales(r.n)} at or under ${F.money(r.budget)}, ${r.minBeds == null ? "any" : r.minBeds + "+"} bedrooms · 0.5-mile bins`),
         grid: { left: 10, right: 30, top: 70, bottom: 50, containLabel: true },
         xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: 0, max: Math.ceil(r.bins[r.bins.length - 1].x1 / (r.bins.length > 20 ? 2 : 1)) * (r.bins.length > 20 ? 2 : 1), interval: r.bins.length > 20 ? 2 : 1 },
           C.axisName("Straight-line miles to campus"), { nameGap: 30 }),
