@@ -28,7 +28,7 @@ window.CT = window.CT || {};
       grid: { left: 10, right: 100, top: 64, bottom: 46, containLabel: true },
       xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: 0, max: opts.maxFn ? opts.maxFn(max) : undefined,
         axisLabel: Object.assign({}, C.valueAxisStyle.axisLabel, { formatter: opts.axisFmt }) },
-        C.axisName(opts.axis), { nameGap: 28 }),
+        C.axisName(opts.axis, opts.axisShort), { nameGap: 28 }),
       yAxis: Object.assign({ type: "category", inverse: true, data: list.map((x) => x.city) }, C.catAxisStyle),
       tooltip: C.tooltip((p) => opts.tip(list[p.dataIndex])),
       series: [{
@@ -132,7 +132,7 @@ window.CT = window.CT || {};
     chart(r, el) {
       cityBars(el, r.list, {
         title: "Median days on market by city", sub: `Sales from ${F.money(r.rg.lo)} to ${F.money(r.rg.hi)} with both dates · fastest highlighted`,
-        axis: "Median days from list date to contract date", axisFmt: (v) => v,
+        axis: "Median days from list date to contract date (days)", axisShort: "Median days on market", axisFmt: (v) => v,
         tip: (x) => `<b>${x.city}</b><br>` + (x.n ? `Median days on market: ${F.days(x.value)}<br>Sales used: ${F.int(x.n)}` : "No sales"),
         label: (x) => `${F.days(x.value)} (${F.int(x.n)})`,
         isAnswer: (x) => r.fast.includes(x.city),
@@ -235,7 +235,7 @@ window.CT = window.CT || {};
       C.make(el, {
         title: C.title(`Miles to campus, ${r.campus}`, `${F.int(r.n)} sales at or under ${F.money(r.budget)}, ${r.minBeds == null ? "any" : r.minBeds + "+"} bedrooms · 0.5-mile bins`),
         grid: { left: 10, right: 30, top: 70, bottom: 50, containLabel: true },
-        xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: 0, max: r.bins[r.bins.length - 1].x1, interval: r.bins.length > 20 ? 2 : 1 },
+        xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: 0, max: Math.ceil(r.bins[r.bins.length - 1].x1 / (r.bins.length > 20 ? 2 : 1)) * (r.bins.length > 20 ? 2 : 1), interval: r.bins.length > 20 ? 2 : 1 },
           C.axisName("Straight-line miles to campus"), { nameGap: 30 }),
         yAxis: Object.assign({}, C.valueAxisStyle, { type: "value", minInterval: 1 }, C.axisName("Number of sales"), { nameGap: 40 }),
         tooltip: C.tooltip((p) => (p.seriesType === "custom"

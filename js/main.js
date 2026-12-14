@@ -94,7 +94,7 @@ window.CT = window.CT || {};
       finds, for each campus area, the point whose distance to every home best matches it (least squares). The fitted points reproduce
       every row's <code>miles_to_campus</code> to within 0.05 miles, which is the rounding of that column. They are saved in
       <code>data/campus_landmarks.json</code>. A marker's tooltip shows all valid-price sales in that campus area, whatever the filters.
-      Clicking a marker sets the Campus area filter, exactly like the dropdown; clicking it again clears it. Map tiles: © OpenStreetMap contributors, © CARTO.</p>
+      Clicking a marker sets the Campus area filter, exactly like the dropdown; clicking it again clears it. Background tiles: Esri's keyless light or dark gray Canvas basemaps with a place-name layer (Tiles © Esri). If those cannot load, the map switches to OpenStreetMap tiles (© OpenStreetMap contributors), and a small note appears if tiles still fail.</p>
       <h3>Comparison</h3>
       <p>The side-by-side comparison uses valid-price sales only and ignores the filter bar. Days on market and price per square foot follow
       the same rules as the key numbers (both dates required; living area above 0). Each measure gets its own small chart, so values with

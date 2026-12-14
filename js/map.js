@@ -4,13 +4,22 @@
 window.CT = window.CT || {};
 (function (CT) {
   const S = CT.stats, F = CT.fmt, C = CT.charts, ST = CT.state;
-  const TILES = {
-    light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+  // Background tiles. Esri's keyless Canvas basemaps first (gray base + a separate label layer on top);
+  // if they fail, OpenStreetMap's standard tiles (darkened with a CSS filter on the tile pane in dark mode).
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+  const PROVIDERS = {
+    esri: {
+      base: { light: ESRI + "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", dark: ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}" },
+      labels: { light: ESRI + "World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", dark: ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" },
+      attribution: "Tiles &copy; Esri", maxZoom: 16,
+    },
+    osm: {
+      base: { light: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", dark: "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19,
+    },
   };
-  const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
-  let map = null, tiles = null;
+  let map = null, layers = [], provider = "esri", bounds = null, userMoved = false, noteCtl = null;
   const markers = new Map();   // campus -> { marker, info }
 
   const theme = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -39,11 +48,40 @@ window.CT = window.CT || {};
       : `Filtering to <strong>${F.esc(sel)}</strong>. Click the marker again, or Reset filters, to clear.`;
   }
 
+  function note(text) {
+    const el = noteCtl && noteCtl.getContainer();
+    if (!el) return;
+    el.textContent = text || "";
+    el.style.display = text ? "" : "none";
+  }
+
   function setTiles() {
     if (!map) return;
-    if (tiles) map.removeLayer(tiles);
-    tiles = L.tileLayer(TILES[theme()], { attribution: ATTR, subdomains: "abcd", maxZoom: 18 }).addTo(map);
+    layers.forEach((l) => map.removeLayer(l));
+    layers = [];
+    const P = PROVIDERS[provider], t = theme();
+    const box = map.getContainer();
+    box.classList.toggle("osm-dark", provider === "osm" && t === "dark");   // filter applies to the tile pane only
+    let loads = 0, errors = 0;
+    const base = L.tileLayer(P.base[t], { attribution: P.attribution, maxZoom: P.maxZoom });
+    base.on("tileload", () => { loads++; if (errors === 0) note(""); });
+    base.on("tileerror", () => {
+      errors++;
+      if (loads === 0 && errors >= 3 && provider === "esri") { provider = "osm"; setTiles(); return; }
+      note(loads === 0 ? "The background map could not load. The markers still work: hover for details, click to filter."
+        : "Some background map tiles did not load. The markers still work.");
+    });
+    layers.push(base.addTo(map));
+    if (P.labels) {
+      const lab = L.tileLayer(P.labels[t], { pane: "labels", maxZoom: P.maxZoom });
+      layers.push(lab.addTo(map));
+    }
+    note("");
     restyle();
+  }
+
+  function fit() {
+    if (map && bounds) map.fitBounds(bounds, { padding: [28, 28] });
   }
 
   async function build() {
@@ -60,6 +98,13 @@ window.CT = window.CT || {};
     const maxN = Math.max(...[...g.values()].map((rs) => rs.length));
 
     map = L.map(box, { scrollWheelZoom: false, worldCopyJump: false, zoomSnap: 0.25 });
+    map.createPane("labels");                       // place names above the gray base, below the markers
+    map.getPane("labels").style.zIndex = 350;
+    map.getPane("labels").style.pointerEvents = "none";
+    noteCtl = L.control({ position: "bottomleft" });
+    noteCtl.onAdd = () => { const d = L.DomUtil.create("div", "map-note"); d.setAttribute("role", "status"); d.style.display = "none"; return d; };
+    noteCtl.addTo(map);
+    map.on("dragstart", () => { userMoved = true; });
     for (const lm of landmarks) {
       const rs = g.get(lm.university) || [];
       const info = { n: rs.length, median: S.median(rs.map((r) => r.sale_price)) };
@@ -71,11 +116,12 @@ window.CT = window.CT || {};
         .on("click", () => CT.filters.setCampus(ST.get("campus") === lm.university ? "all" : lm.university))
         .addTo(map);
     }
-    map.fitBounds(L.latLngBounds(landmarks.map((l) => [l.lat, l.lon])).pad(0.12));
+    bounds = L.latLngBounds(landmarks.map((l) => [l.lat, l.lon]));
+    fit();                                          // initial view shows all 11 campus markers
     setTiles();
     CT.filters.onChange(restyle);
     CT.onRerender(setTiles);
-    window.addEventListener("resize", () => map.invalidateSize());
+    window.addEventListener("resize", () => { map.invalidateSize(); if (!userMoved) fit(); });
     CT.results.map = { campuses: [...markers].map(([k, m]) => ({ campus: k, n: m.info.n, median: m.info.median })) };
   }
 

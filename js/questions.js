@@ -110,11 +110,11 @@ window.CT = window.CT || {};
       const maxV = Math.max(...r.list.map((x) => x.mean));
       C.make(el, {
         title: C.title("Mean vs median sale price by city", `All ${F.int(r.nRows)} rows, no price rule · sorted by gap`),
-        legend: { top: 44, right: 10, textStyle: { fontFamily: C.fonts.cap, fontSize: 11 }, data: ["Mean", "Median"] },
+        legend: { top: 44, right: 10, textStyle: { fontFamily: C.fonts.cap, fontSize: 11, color: col.ink }, data: ["Mean", "Median"] },
         grid: { left: 10, right: 70, top: 80, bottom: 46, containLabel: true },
         xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: 0, max: Math.ceil(maxV / 100000) * 100000,
           axisLabel: Object.assign({}, C.valueAxisStyle.axisLabel, { formatter: F.moneyShort }) },
-          C.axisName("Sale price (US dollars)"), { nameGap: 28 }),
+          C.axisName("Sale price (US dollars)", "Sale price ($)"), { nameGap: 28 }),
         yAxis: Object.assign({ type: "category", inverse: true, data: cities,
           axisLabel: Object.assign({}, C.catAxisStyle.axisLabel, { formatter: (c) => c + "  " + F.pct(r.list[cities.indexOf(c)].gap) }) }, C.catAxisStyle),
         tooltip: C.tooltip((p) => {
@@ -180,7 +180,7 @@ window.CT = window.CT || {};
       const L = ["All rows", "Valid prices only"];
       C.make(el, {
         title: C.title("Rank by mean sale price: all rows → valid prices", "1 = highest mean · cities that change rank are highlighted"),
-        grid: el.clientWidth < 600 ? { left: 118, right: 118, top: 76, bottom: 30 } : { left: 190, right: 190, top: 76, bottom: 30 },
+        grid: el.clientWidth < 600 ? { left: 122, right: 62, top: 76, bottom: 30 } : { left: 190, right: 190, top: 76, bottom: 30 },
         xAxis: { type: "category", data: L, boundaryGap: false, position: "top", axisLine: { show: false }, axisTick: { show: false },
           axisLabel: { fontFamily: C.fonts.cap, fontSize: 12, color: col.ink2, fontWeight: 500 } },
         yAxis: { type: "value", inverse: true, min: 0.5, max: r.list.length + 0.5, show: false },
@@ -198,7 +198,7 @@ window.CT = window.CT || {};
             data: [
               { value: x.rankAll, label: Object.assign({}, lab, { position: "left", formatter: `${x.city}  #${x.rankAll}` }) },
               { value: x.rankValid, label: Object.assign({}, lab, { position: "right",
-                formatter: `#${x.rankValid}  ${x.city}` + (m ? (x.change > 0 ? "  \u25b2" : "  \u25bc") + (el.clientWidth < 600 ? "" : x.change > 0 ? " up " : " down ") + Math.abs(x.change) : "") }) },
+                formatter: (el.clientWidth < 600 ? `#${x.rankValid}` : `#${x.rankValid}  ${x.city}`) + (m ? (x.change > 0 ? "  \u25b2" : "  \u25bc") + (el.clientWidth < 600 ? "" : x.change > 0 ? " up " : " down ") + Math.abs(x.change) : "")}) },
             ],
           };
         }),
@@ -247,7 +247,7 @@ window.CT = window.CT || {};
         grid: { left: 10, right: 60, top: 62, bottom: 46, containLabel: true },
         xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: -lim, max: lim,
           axisLabel: Object.assign({}, C.valueAxisStyle.axisLabel, { formatter: (v) => F.pctSigned(v, 0) }) },
-          C.axisName("Percent change in median sale price"), { nameGap: 28 }),
+          C.axisName("Percent change in median sale price", "Change in median price (%)"), { nameGap: 28 }),
         yAxis: Object.assign({ type: "category", inverse: true, data: r.list.map((x) => x.campus), axisLine: { show: false } }, {
           axisTick: { show: false }, axisLabel: C.catAxisStyle.axisLabel }),
         tooltip: C.tooltip((p) => {
@@ -257,7 +257,7 @@ window.CT = window.CT || {};
         series: [{
           type: "bar", barWidth: "60%",
           data: r.list.map((x) => ({ value: x.change, itemStyle: {
-            color: r.top.includes(x.campus) ? col.accent : x.change < 0 ? col.accent2 : col.quietUp,
+            color: r.top.includes(x.campus) ? col.accent : x.change < 0 ? col.accent2 : col.quiet,
             borderRadius: x.change < 0 ? [4, 0, 0, 4] : [0, 4, 4, 0] },
             label: { position: x.change < 0 ? "left" : "right" } })),
           label: { show: true, fontFamily: C.fonts.cap, fontSize: 11, color: col.ink, formatter: (p) => F.pctSigned(p.value),
@@ -266,7 +266,7 @@ window.CT = window.CT || {};
         }],
       });
     },
-    caption: (r) => `${key(col.accent, "Largest increase")}${key(col.quietUp, "Other increases")}${key(col.accent2, "Decrease")} Hover a bar for both medians and the number of sales in each year.`,
+    caption: (r) => `${key(col.accent, "Largest increase")}${key(col.quiet, "Other increases")}${key(col.accent2, "Decrease")} Hover a bar for both medians and the number of sales in each year.`,
     table: (r) => ({
       head: ["Campus area", "2024 median", "2024 sales", "2025 median", "2025 sales", "Change"],
       rows: r.list.map((x) => [x.campus, F.money(x.m24), F.int(x.n24), F.money(x.m25), F.int(x.n25), F.pctSigned(x.change)]),
@@ -308,7 +308,7 @@ window.CT = window.CT || {};
         title: C.title("Days on market by campus area", "Box = middle half of sales, line = median, whiskers = 1.5 × IQR · outliers not drawn"),
         grid: { left: 10, right: 120, top: 66, bottom: 46, containLabel: true },
         xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: 0, max: Math.ceil(maxHi / 20) * 20 },
-          C.axisName("Days from list date to contract date"), { nameGap: 28 }),
+          C.axisName("Days from list date to contract date (days)", "Days on market (days)"), { nameGap: 28 }),
         yAxis: Object.assign({ type: "category", inverse: true, data: r.list.map((x) => x.campus) }, C.catAxisStyle),
         tooltip: C.tooltip((p) => {
           const x = r.list[p.dataIndex];
@@ -329,7 +329,7 @@ window.CT = window.CT || {};
     caption: (r) => `${key(col.accent, "Slowest (highest median)")}${key(col.accent2, "Fastest (lowest median)")}${key(col.neutral, "Others")} Sorted by median. Uses only sales with both dates; a blank date is unknown, not zero.`,
     table: (r) => ({
       head: ["Campus area", "Median days", "25th pct", "75th pct", "Sales used"],
-      rows: r.list.map((x) => [x.campus, x.median, x.q1, x.q3, F.int(x.n)]),
+      rows: r.list.map((x) => [x.campus, F.num1(x.median), F.num1(x.q1), F.num1(x.q3), F.int(x.n)]),
       num: [1, 2, 3, 4],
       hl: r.list.map((x, i) => (r.slow.includes(x.campus) ? i : -1)).filter((i) => i >= 0),
       hl2: r.list.map((x, i) => (r.fast.includes(x.campus) ? i : -1)).filter((i) => i >= 0),
@@ -367,7 +367,7 @@ window.CT = window.CT || {};
         grid: { left: 10, right: 70, top: 62, bottom: 46, containLabel: true },
         xAxis: Object.assign({}, C.valueAxisStyle, { type: "value", min: 0,
           axisLabel: Object.assign({}, C.valueAxisStyle.axisLabel, { formatter: (v) => F.pct(v, 1) }) },
-          C.axisName("Annual property tax as a share of sale price"), { nameGap: 28 }),
+          C.axisName("Annual property tax as a share of sale price", "Tax as % of sale price"), { nameGap: 28 }),
         yAxis: Object.assign({ type: "category", inverse: true, data: r.list.map((x) => x.campus) }, C.catAxisStyle),
         tooltip: C.tooltip((p) => {
           const x = r.list[p.dataIndex];

@@ -102,7 +102,7 @@ window.CT = window.CT || {};
         data: items.map((x) => ({ value: x.v, itemStyle: { color: x.color, borderRadius: C.rounded(true) } })),
         label: { show: true, position: "right", fontFamily: C.fonts.cap, fontSize: 11, color: C.colors.ink, formatter: (p) => F.money(p.value) },
         markLine: { symbol: "none", silent: true, data: [{ xAxis: r.all.median }], lineStyle: { color: C.colors.ink2, type: "dashed" },
-          label: { formatter: "median", color: C.colors.ink2, fontFamily: C.fonts.cap, fontSize: 10 } } }],
+          label: { formatter: `median ${F.moneyShort(r.all.median)}`, position: "start", color: C.colors.ink2, fontFamily: C.fonts.cap, fontSize: 10 } } }],
     });
   }
 
