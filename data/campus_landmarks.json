@@ -1,0 +1,93 @@
+{
+  "note": "Estimated by scripts/campus_landmarks.py from latitude, longitude and miles_to_campus.",
+  "campuses": [
+    {
+      "university": "Purdue University",
+      "lat": 40.42866,
+      "lon": -86.91375,
+      "rows": 4616,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.052
+    },
+    {
+      "university": "The Pennsylvania State University",
+      "lat": 40.79596,
+      "lon": -77.86274,
+      "rows": 1351,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.053
+    },
+    {
+      "university": "The University of Iowa",
+      "lat": 41.66132,
+      "lon": -91.53564,
+      "rows": 1909,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.051
+    },
+    {
+      "university": "The University of North Carolina at Chapel Hill",
+      "lat": 35.91205,
+      "lon": -79.05127,
+      "rows": 3016,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.051
+    },
+    {
+      "university": "University of California, Davis",
+      "lat": 38.53971,
+      "lon": -121.74915,
+      "rows": 941,
+      "rms_error_miles": 0.028,
+      "max_error_miles": 0.051
+    },
+    {
+      "university": "University of Florida",
+      "lat": 29.64884,
+      "lon": -82.3433,
+      "rows": 5629,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.051
+    },
+    {
+      "university": "University of Georgia",
+      "lat": 33.95581,
+      "lon": -83.37449,
+      "rows": 2814,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.051
+    },
+    {
+      "university": "University of Illinois Urbana-Champaign",
+      "lat": 40.1059,
+      "lon": -88.22719,
+      "rows": 3664,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.051
+    },
+    {
+      "university": "University of Michigan",
+      "lat": 42.27671,
+      "lon": -83.7387,
+      "rows": 3021,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.051
+    },
+    {
+      "university": "University of Virginia",
+      "lat": 38.03501,
+      "lon": -78.505,
+      "rows": 2775,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.05
+    },
+    {
+      "university": "University of Wisconsin-Madison",
+      "lat": 43.0753,
+      "lon": -89.40408,
+      "rows": 5706,
+      "rms_error_miles": 0.029,
+      "max_error_miles": 0.051
+    }
+  ]
+}

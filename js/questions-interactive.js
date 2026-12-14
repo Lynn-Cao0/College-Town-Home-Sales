@@ -248,7 +248,7 @@ window.CT = window.CT || {};
           renderItem: (params, api) => {
             const a = api.coord([api.value(0), api.value(2)]), b = api.coord([api.value(1), 0]);
             return { type: "rect", shape: { x: a[0] + 1, y: a[1], width: Math.max(b[0] - a[0] - 2, 1), height: b[1] - a[1], r: [3, 3, 0, 0] },
-              style: { fill: "#8fb3e3" } };
+              style: { fill: col.hist } };
           },
           markLine: { symbol: "none", silent: false, data: [{ xAxis: r.median }],
             lineStyle: { color: col.accent, width: 2, type: "solid" },
@@ -256,7 +256,7 @@ window.CT = window.CT || {};
         }],
       });
     },
-    caption: () => `<span class="key"><span class="swatch" style="background:#8fb3e3"></span>Sales per half-mile</span><span class="key"><span class="swatch" style="background:${col.accent}"></span>Median distance</span> Distance is straight-line miles to the campus landmark, not driving distance.`,
+    caption: () => `<span class="key"><span class="swatch" style="background:${col.hist}"></span>Sales per half-mile</span><span class="key"><span class="swatch" style="background:${col.accent}"></span>Median distance</span> Distance is straight-line miles to the campus landmark, not driving distance.`,
     table: (r) => ({
       head: ["Miles to campus", "Sales"],
       rows: (r.bins || []).map((b) => [`${b.x0.toFixed(1)} to ${b.x1.toFixed(1)}`, F.int(b.n)]),

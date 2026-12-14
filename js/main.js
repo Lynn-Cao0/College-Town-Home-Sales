@@ -85,8 +85,20 @@ window.CT = window.CT || {};
           Among valid-price sales, ${F.int(bsmtBlank)} have no basement value and ${F.int(fpBlank)} have no fireplace value; every sale has a garage value.</li>
         <li><b>Key numbers.</b> Median days on market uses only filtered sales with both dates. Median price per square foot is
           sale price ÷ <code>living_area_sqft</code>, only for sales with a living area above 0 (${F.int(laZero)} valid-price sales record 0).</li>
-        <li>The filter settings, the table sort and the inputs of Q7 to Q10 are stored in the page address, so a copied link opens the same view.</li>
+        <li>The filter settings (including a campus picked on the map), the table sort, the comparison picks and the inputs of Q7 to Q10 are stored in the page address, so a copied link opens the same view. The light or dark choice is saved in your browser instead.</li>
       </ul>
+      <h3>Map filter</h3>
+      <p>The map shows one marker per campus area, at that campus's landmark. The description sheet names the landmarks
+      (Foellinger Auditorium, the Diag, Bascom Hill and so on) but does not list their coordinates, so they are computed from the data:
+      <code>miles_to_campus</code> is each home's straight-line distance to its landmark, and <code>scripts/campus_landmarks.py</code>
+      finds, for each campus area, the point whose distance to every home best matches it (least squares). The fitted points reproduce
+      every row's <code>miles_to_campus</code> to within 0.05 miles, which is the rounding of that column. They are saved in
+      <code>data/campus_landmarks.json</code>. A marker's tooltip shows all valid-price sales in that campus area, whatever the filters.
+      Clicking a marker sets the Campus area filter, exactly like the dropdown; clicking it again clears it. Map tiles: © OpenStreetMap contributors, © CARTO.</p>
+      <h3>Comparison</h3>
+      <p>The side-by-side comparison uses valid-price sales only and ignores the filter bar. Days on market and price per square foot follow
+      the same rules as the key numbers (both dates required; living area above 0). Each measure gets its own small chart, so values with
+      different units never share an axis.</p>
       <h3>Q7 to Q10</h3>
       <p>Each of these questions has its own inputs, and its answer depends only on them. All ranges are inclusive and every tie is reported.</p>
       <ul>
@@ -109,7 +121,7 @@ window.CT = window.CT || {};
     const head = t.head.map((h, i) => `<th${num.has(i) ? ' class="num"' : ""}>${F.esc(h)}</th>`).join("");
     const body = t.rows.map((row, ri) => `<tr${hl.has(ri) ? ' class="hl"' : hl2.has(ri) ? ' class="hl2"' : ""}>` +
       row.map((c, i) => `<td${num.has(i) ? ' class="num"' : ""}>${F.esc(c)}</td>`).join("") + "</tr>").join("");
-    return `<details class="table-view"><summary>Show the numbers as a table</summary><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></details>`;
+    return `<details class="table-view"><summary>Show the numbers as a table</summary><div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></details>`;
   }
 
   function buildQuestion(q, d) {
@@ -131,6 +143,10 @@ window.CT = window.CT || {};
     sec.querySelector("figcaption").innerHTML = q.caption(result);
     sec.querySelector(".table-slot").innerHTML = table(q.table(result));
     q.chart(result, sec.querySelector(".chart-box"));
+    CT.onRerender(() => {
+      sec.querySelector("figcaption").innerHTML = q.caption(result);
+      q.chart(result, sec.querySelector(".chart-box"));
+    });
   }
 
   // Sections with their own inputs (Q7+). Inputs live in the URL; every change recomputes answer, chart and table.
@@ -182,6 +198,7 @@ window.CT = window.CT || {};
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { CT.state.set(el.dataset.key, el.value.trim()); run(); });
     });
     run();
+    CT.onRerender(run);
   }
 
   CT.results = {};
@@ -194,6 +211,14 @@ window.CT = window.CT || {};
     CT.filters.build();
     CT.questions.forEach((q) => buildQuestion(q, d));            // Q1–Q6: fixed, never filtered
     CT.interactiveQuestions.forEach((q) => buildInteractive(q, d)); // Q7+: own inputs only
+    $("compare").classList.remove("hidden");
+    CT.compare.build();
+    $("insights").classList.remove("hidden");
+    CT.insights.build(d);
+    const li = document.createElement("li");
+    li.innerHTML = '<a href="#insights">Insights</a>';
+    $("toc").appendChild(li);
+    CT.campusMap.build();   // async: fetches data/campus_landmarks.json
     if (location.hash && document.querySelector(location.hash)) document.querySelector(location.hash).scrollIntoView();
     $("loading").remove();
     return d;

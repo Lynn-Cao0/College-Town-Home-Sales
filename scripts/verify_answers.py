@@ -183,3 +183,35 @@ ppsf = f.loc[f["living_area_sqft"] > 0, "sale_price"] / f.loc[f["living_area_sqf
 print(f"  Sales: {len(f):,}   Median price: {money(f['sale_price'].median())}   "
       f"Median days on market: {f['dom'].median():g} (n={f['dom'].notna().sum():,})   "
       f"Median $/sq ft: {money(ppsf.median())} (n={len(ppsf):,})")
+
+# Map tooltips, comparison defaults and Insights P1 ---------------------------
+print("\nMap tooltips: valid-price sales and median sale price per campus area")
+for u, g in valid.groupby("university"):
+    print(f"  {u:50s} {len(g):>6,}  {money(g['sale_price'].median()):>10s}")
+
+
+def place_stats(col, name):
+    g = valid[valid[col] == name]
+    dom = (pd.to_datetime(g["contract_date"]) - pd.to_datetime(g["list_date"])).dt.days.dropna()
+    a = g[g["living_area_sqft"] > 0]
+    return (f"median {money(g['sale_price'].median())}, sales {len(g):,}, days on market {dom.median():g} (n={len(dom):,}), "
+            f"$/sq ft {money((a['sale_price'] / a['living_area_sqft']).median())} (n={len(a):,}), "
+            f"miles {g['miles_to_campus'].median():.1f}")
+
+
+print("\nComparison defaults (valid prices)")
+for col, name in (("university", "University of Illinois Urbana-Champaign"), ("university", "Purdue University"),
+                  ("city_state", "Champaign, IL"), ("city_state", "Urbana, IL")):
+    print(f"  {name}: {place_stats(col, name)}")
+
+print("\nInsights P1 (Athens, GA)")
+ath = df[df["city_state"] == "Athens, GA"].sort_values("sale_price", ascending=False)
+means_all = df.groupby("city_state")["sale_price"].mean()
+means_wo = means_all.copy(); means_wo["Athens, GA"] = ath["sale_price"].iloc[1:].mean()
+means_val = valid.groupby("city_state")["sale_price"].mean()
+for label, rows, means in (("All rows", ath, means_all), ("Without the largest sale", ath.iloc[1:], means_wo),
+                           ("Valid prices only", ath[(ath["sale_price"] >= PMIN) & (ath["sale_price"] <= PMAX)], means_val)):
+    m, md = rows["sale_price"].mean(), rows["sale_price"].median()
+    rank = int((means > means["Athens, GA"]).sum()) + 1
+    print(f"  {label:26s} sales {len(rows):,}  mean {money(m)}  median {money(md)}  gap {pct((m - md) / md)}  rank #{rank}")
+print(f"  Rows removed by the price rule: {len(df) - len(valid)} ({(df['sale_price'] < PMIN).sum()} below, {(df['sale_price'] > PMAX).sum()} above)")

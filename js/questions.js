@@ -124,12 +124,12 @@ window.CT = window.CT || {};
         series: [
           // invisible base + thin connector from median to mean
           { type: "bar", stack: "gap", silent: true, barWidth: 3, itemStyle: { color: "transparent" }, data: r.list.map((x) => Math.min(x.mean, x.median)) },
-          { type: "bar", stack: "gap", silent: true, barWidth: 3, data: r.list.map((x) => ({ value: Math.abs(x.mean - x.median), itemStyle: { color: isTop(x.city) ? col.accent : "#d9dde2" } })) },
+          { type: "bar", stack: "gap", silent: true, barWidth: 3, data: r.list.map((x) => ({ value: Math.abs(x.mean - x.median), itemStyle: { color: isTop(x.city) ? col.accent : col.connector } })) },
           { name: "Median", type: "scatter", symbol: "diamond", symbolSize: 12,
-            itemStyle: { color: "#fff", borderColor: col.ink2, borderWidth: 2 },
+            itemStyle: { color: col.surface, borderColor: col.ink2, borderWidth: 2 },
             data: r.list.map((x) => ({ value: [x.median, x.city], itemStyle: isTop(x.city) ? { borderColor: col.accent } : undefined })) },
           { name: "Mean", type: "scatter", symbol: "circle", symbolSize: 12,
-            itemStyle: { color: col.ink2, borderColor: "#fff", borderWidth: 2 },
+            itemStyle: { color: col.ink2, borderColor: col.surface, borderWidth: 2 },
             data: r.list.map((x) => ({ value: [x.mean, x.city], itemStyle: isTop(x.city) ? { color: col.accent } : undefined })),
             label: { show: true, position: "right", fontFamily: C.fonts.cap, fontSize: 11, color: col.ink,
               formatter: (p) => (isTop(p.value[1]) ? "+" + F.pct(r.list[p.dataIndex].gap) : "") } },
@@ -262,7 +262,7 @@ window.CT = window.CT || {};
             label: { position: x.change < 0 ? "left" : "right" } })),
           label: { show: true, fontFamily: C.fonts.cap, fontSize: 11, color: col.ink, formatter: (p) => F.pctSigned(p.value),
             position: "right" },
-          markLine: { silent: true, symbol: "none", lineStyle: { color: "#8a857a", type: "solid" }, label: { show: false }, data: [{ xAxis: 0 }] },
+          markLine: { silent: true, symbol: "none", lineStyle: { color: col.zero, type: "solid" }, label: { show: false }, data: [{ xAxis: 0 }] },
         }],
       });
     },
@@ -301,8 +301,8 @@ window.CT = window.CT || {};
     },
     chart(r, el) {
       el.style.height = rowsHeight(r.list.length, 38, 120);
-      const color = (c) => (r.slow.includes(c) ? col.accent : r.fast.includes(c) ? col.accent2 : "#8f96a0");
-      const fill = (c) => (r.slow.includes(c) ? "#dbe7f7" : r.fast.includes(c) ? "#fbe3d5" : "#eef0f2");
+      const color = (c) => (r.slow.includes(c) ? col.accent : r.fast.includes(c) ? col.accent2 : col.neutral);
+      const fill = (c) => (r.slow.includes(c) ? col.accentFill : r.fast.includes(c) ? col.accent2Fill : col.neutralFill);
       const maxHi = Math.max(...r.list.map((x) => x.hi));
       C.make(el, {
         title: C.title("Days on market by campus area", "Box = middle half of sales, line = median, whiskers = 1.5 × IQR · outliers not drawn"),
@@ -326,7 +326,7 @@ window.CT = window.CT || {};
         ],
       });
     },
-    caption: (r) => `${key(col.accent, "Slowest (highest median)")}${key(col.accent2, "Fastest (lowest median)")}${key("#8f96a0", "Others")} Sorted by median. Uses only sales with both dates; a blank date is unknown, not zero.`,
+    caption: (r) => `${key(col.accent, "Slowest (highest median)")}${key(col.accent2, "Fastest (lowest median)")}${key(col.neutral, "Others")} Sorted by median. Uses only sales with both dates; a blank date is unknown, not zero.`,
     table: (r) => ({
       head: ["Campus area", "Median days", "25th pct", "75th pct", "Sales used"],
       rows: r.list.map((x) => [x.campus, x.median, x.q1, x.q3, F.int(x.n)]),

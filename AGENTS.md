@@ -34,6 +34,10 @@ Apply these to every number on the site unless a question says otherwise. They a
 - Key numbers: sales, median price, median days on market (both dates), median price per sq ft (living_area_sqft > 0 only). If nothing matches, show a friendly message, not empty charts.
 - Q7–Q10 each have their own inputs and depend only on them. Ranges are inclusive; report all ties; highlight the answer city in the accent color. Q7, Q8 and Q10 always apply the $10,000–$5,000,000 scope even if a higher amount is typed. Q9 uses all rows with a sale_date (no price rule), months with no sales show 0. Q10 excludes rows with blank beds.
 - Every filter setting, the table sort, and every Q7+ input is stored in the URL query string; a copied link must restore the same view.
+- Map filter: one marker per campus area at its landmark (coordinates computed from the data by scripts/campus_landmarks.py into data/campus_landmarks.json). Clicking a marker sets the global campus-area filter (same URL setting as the dropdown); clicking it again or Reset filters clears it.
+- Comparison: two campus areas or two cities, valid prices only, ignores the filter bar; its mode and picks are in the URL. Each measure gets its own small chart (never a dual axis).
+- Light/dark mode: saved in localStorage, default is the system setting. Charts take colors from `CT.charts.colors` and redraw through `CT.onRerender`; never hard-code chart colors.
+- The page must not scroll sideways at 375px; wide tables scroll inside `.table-wrap`.
 - After changing any answer, run `python3 scripts/verify_answers.py` and make sure the site shows the same numbers.
 
 ## Code layout
@@ -43,4 +47,5 @@ Apply these to every number on the site unless a question says otherwise. They a
 - js/stats.js (median, mean, quantiles, ranks, ties), js/format.js (number formats), js/charts.js (ECharts styling).
 - js/questions.js holds Q1–Q6 (fixed answers), one object per question (compute / answer / chart / caption / table). js/main.js builds a section for each.
 - js/questions-interactive.js holds Q7–Q10: the same shape plus `controls`; compute(data, inputs) gets only its own inputs.
+- js/map.js (Leaflet campus map), js/compare.js (side-by-side comparison), js/insights.js (P1 numbers computed from data; P2 text), js/theme.js (light/dark toggle).
 - js/state.js keeps settings in the URL (`CT.state.define/get/set`). js/filters.js builds the global filter bar, key numbers and Explore section (`CT.data.valid` is the base; never touches Q1–Q10).
